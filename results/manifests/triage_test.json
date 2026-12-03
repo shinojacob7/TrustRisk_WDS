@@ -1,0 +1,13 @@
+{
+  "run_name": "triage_test",
+  "commit": "ba7effba01d5f4b223ae0d523395b93e20b475b7",
+  "date": "2026-12-03T15:50:59.971759",
+  "config_checksums": {
+    "trust_frozen_config.json": "d1cbcfaabdfeb673",
+    "config/trustrisk.yaml": "c69ef2bbe33e8631"
+  },
+  "seeds": {
+    "bootstrap_seed": 42
+  },
+  "command": "python experiments/run_core_triage_experiment.py --confirm-test-use --force"
+}

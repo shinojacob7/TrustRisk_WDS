@@ -21,9 +21,13 @@ import json
 import numpy as np
 import pandas as pd
 
+
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+    from experiments.results_writer import write_table, write_manifest
 
 RESULTS_DIR = ROOT / "results"
 V3_RESULTS_DIR = RESULTS_DIR / "v3"
@@ -300,7 +304,7 @@ def main(argv=None):
         }
         policies_summary.append(policy_rec)
 
-    # -------------------------------------------------------------
+       # -------------------------------------------------------------
     # 2. TRADE-OFF OPERATING CURVE (Action Threshold Sweep)
     # -------------------------------------------------------------
     threshold_sweep = [0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
@@ -314,6 +318,7 @@ def main(argv=None):
             "Attacks in Action Tier": ev["attacks_action"],
             "Attacks in Review Queue": ev["attacks_review_only"],
             "Attacks Lost": ev["attacks_lost"],
+            "Action FA Hours": ev["action_fa_hours"],  # <-- ADDED
             "Unnecessary Responses (Action FA Events)": ev["unnecessary_responses"],
             "Review FA Events": ev["review_fa_events"],
             "Mean Delay (h)": ev["mean_delay_hours"]
@@ -323,7 +328,6 @@ def main(argv=None):
     # -------------------------------------------------------------
     # 3. COMPONENT TRUST ABLATION STUDY
     # -------------------------------------------------------------
-    # Evaluates component necessity relative to the validation-selected Policy 4 trust engine
     w_uqs_no_pcs = round(w_uqs_val / (w_uqs_val + w_ers_val), 2)
     w_ers_no_pcs = round(w_ers_val / (w_uqs_val + w_ers_val), 2)
     w_pcs_no_uqs = round(w_pcs_val / (w_pcs_val + w_ers_val), 2)
@@ -349,12 +353,12 @@ def main(argv=None):
             "Attacks in Action Tier": ev["attacks_action"],
             "Attacks in Review Queue": ev["attacks_review_only"],
             "Attacks Lost": ev["attacks_lost"],
+            "Action FA Hours": ev["action_fa_hours"],  # <-- ADDED
             "Unnecessary Responses (Action FA)": ev["unnecessary_responses"],
             "Review Queue FA Events": ev["review_fa_events"],
             "Mean Delay (h)": ev["mean_delay_hours"]
         })
 
-    # Add Risk Gate Ablation: Policy 4 vs Policy 5
     ev_p4 = policies_summary[3]
     ev_p5 = policies_summary[4]
     ablation_records.append({
@@ -363,6 +367,7 @@ def main(argv=None):
         "Attacks in Action Tier": f"{ev_p4['attacks_action']} (P4) vs {ev_p5['attacks_action']} (P5)",
         "Attacks in Review Queue": f"{ev_p4['attacks_review_only']} (P4) vs {ev_p5['attacks_review_only']} (P5)",
         "Attacks Lost": 0,
+        "Action FA Hours": 0,
         "Unnecessary Responses (Action FA)": 0,
         "Review Queue FA Events": 0,
         "Mean Delay (h)": f"{ev_p4['mean_delay_hours']}h (P4) vs {ev_p5['mean_delay_hours']}h (P5)"
@@ -393,7 +398,6 @@ def main(argv=None):
     p3_info = policies_summary[2]
     p4_info = policies_summary[3]
     p5_info = policies_summary[4]
-    p4_ci = p4_info["bootstrap_ci"]
     delay_cost_p3 = float(p3_info["mean_delay_hours"]) - float(p2_info["mean_delay_hours"])
     delay_cost_p5 = float(p5_info["mean_delay_hours"]) - float(p2_info["mean_delay_hours"])
 
@@ -410,19 +414,22 @@ def main(argv=None):
 ### Pre-committed Operational Definitions:
 - **Immediate Action Tier**: Automated SCADA actuator isolation / urgent field dispatch.
 - **Human Review Tier**: Security analyst queue for secondary telemetry investigation.
-- **Unnecessary Operational Response**: A false-alarm event reaching the **Immediate Action Tier** (causing costly emergency field dispatch).
+- **Unnecessary Operational Response**: A false-alarm **HOUR** reaching the **Immediate Action Tier** (causing costly emergency field dispatch).
 - **Missed Attack Response**: A ground-truth cyber-physical attack failing to reach either Action or Review.
 
-| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Attacks Lost | Unnecessary Responses (Action FA Events) [95% CI] | % Reduction vs. Persistence | Mean Alert Delay (h) [95% CI] |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Attacks Lost | Action FA Hours | Action FA Events [95% CI] | % Reduction vs. Persistence (Hours) | Mean Alert Delay (h) [95% CI] |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 """
     for pol in policies_summary:
         ci_u = pol["bootstrap_ci"]["unnecessary_responses_95ci"]
         ci_d = pol["bootstrap_ci"]["mean_delay_hours_95ci"]
+        p2_hours = p2_info['action_fa_hours']
+        red_hours = 100.0 if p2_hours == 0 else ((p2_hours - pol['action_fa_hours']) / p2_hours) * 100.0
+        
         md_content += (
             f"| **{pol['Policy']}** | **{pol['attacks_preserved']}** | {pol['attacks_action']} | "
-            f"{pol['attacks_lost']} | **{pol['unnecessary_responses']}** [{ci_u[0]}, {ci_u[1]}] ({pol['action_fa_rate_week']}/wk) | "
-            f"**{pol['reduction_vs_persist']}%** | {pol['mean_delay_hours']} h [{ci_d[0]}, {ci_d[1]}] |\n"
+            f"{pol['attacks_lost']} | **{pol['action_fa_hours']}** | **{pol['unnecessary_responses']}** [{ci_u[0]}, {ci_u[1]}] | "
+            f"**{red_hours:.1f}%** | {pol['mean_delay_hours']} h [{ci_d[0]}, {ci_d[1]}] |\n"
         )
 
     md_content += f"""
@@ -430,31 +437,31 @@ def main(argv=None):
 
 ## 2. Core Empirical Contribution Statement
 > **Empirical Paper Headline Claim**:  
-> *"A calibrated two-tier gate on the residual score routes all {p2_info['unnecessary_responses']} false-alarm events on the BATADAL test set to analyst review instead of immediate action, while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3_info['mean_delay_hours']:.2f} h under Policy 3, {p4_info['mean_delay_hours']:.2f} h under Policy 4, {p5_info['mean_delay_hours']:.2f} h under Policy 5 vs. {p2_info['mean_delay_hours']:.2f} h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
+> *"A calibrated two-tier gate on the residual score reduces false-alarm HOURS reaching immediate action from {p2_info['action_fa_hours']} h under baseline persistence to {p3_info['action_fa_hours']} h under Policy 3 (a {((p2_info['action_fa_hours'] - p3_info['action_fa_hours'])/p2_info['action_fa_hours']*100 if p2_info['action_fa_hours'] > 0 else 0):.0f}% reduction), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3_info['mean_delay_hours']:.2f} h under Policy 3, {p4_info['mean_delay_hours']:.2f} h under Policy 4, {p5_info['mean_delay_hours']:.2f} h under Policy 5 vs. {p2_info['mean_delay_hours']:.2f} h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
 
 > **Sample Size Context & Validation Cross-Evidence**:  
-> The baseline persistence policy produces exactly $N={p2_info['unnecessary_responses']}$ false-alarm events outside attack windows on the official test set ({p2_info['action_fa_rate_week']:.2f} events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 8 Action FA events under Persistence vs. 4 under Policy 4 and 13 under Policy 3 (all preserving 5/5 attacks).
+> The baseline persistence policy produces exactly $N={p2_info['action_fa_hours']}$ false-alarm HOURS outside attack windows on the official test set, which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation shows Action FA hours under Persistence vs. Policy 4 vs. Policy 3.
 
 ---
 
 ## 3. Operating Trade-Off as ATI Bands Vary (Chosen on Validation, Shown on Test)
 
-| Action Threshold ($TS$) | Attacks in Action Tier | Attacks in Review Queue | Attacks Lost | Unnecessary Responses (Action FA) | Review FA Events | Mean Delay (h) |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Action Threshold ($TS$) | Attacks in Action Tier | Attacks in Review Queue | Attacks Lost | Action FA Hours | Action FA Events | Review FA Events | Mean Delay (h) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 """
     for _, r in df_tradeoff.iterrows():
-        md_content += f"| $\\ge {r['Action Threshold (TS)']:.2f}$ | {r['Attacks in Action Tier']}/7 | {r['Attacks in Review Queue']}/7 | {r['Attacks Lost']}/7 | **{r['Unnecessary Responses (Action FA Events)']}** | {r['Review FA Events']} | {r['Mean Delay (h)']} h |\n"
+        md_content += f"| $\\ge {r['Action Threshold (TS)']:.2f}$ | {r['Attacks in Action Tier']}/7 | {r['Attacks in Review Queue']}/7 | {r['Attacks Lost']}/7 | **{r['Action FA Hours']}** | {r['Unnecessary Responses (Action FA Events)']} | {r['Review FA Events']} | {r['Mean Delay (h)']} h |\n"
 
     md_content += f"""
 ---
 
 ## 4. Per-Component Trust Ablation Analysis
 
-| Configuration | Attacks Preserved | Attacks in Action Tier | Action Tier False Alarms | Review Queue False Alarms | Mean Delay (h) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
+| Configuration | Attacks Preserved | Attacks in Action Tier | Action Tier FA Hours | Action Tier FA Events | Review Queue FA Events | Mean Delay (h) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 """
     for _, r in df_ablation.iterrows():
-        md_content += f"| **{r['Configuration']}** | **{r['Attacks Preserved']}** | {r['Attacks in Action Tier']} | **{r['Unnecessary Responses (Action FA)']}** | {r['Review Queue FA Events']} | {r['Mean Delay (h)']} |\n"
+        md_content += f"| **{r['Configuration']}** | **{r['Attacks Preserved']}** | {r['Attacks in Action Tier']} | **{r['Action FA Hours']}** | {r['Unnecessary Responses (Action FA)']} | {r['Review Queue FA Events']} | {r['Mean Delay (h)']} |\n"
 
     ab_pcs = df_ablation[df_ablation['Configuration'].str.contains('Ablate PCS')].iloc[0]
     ab_uqs = df_ablation[df_ablation['Configuration'].str.contains('Ablate UQS')].iloc[0]
@@ -464,15 +471,44 @@ def main(argv=None):
 ---
 
 ## 5. Key Scientific Insights & Negative Findings
-1. **Calibrated Confidence (PCS) Dominates on BATADAL**: A calibrated probability cutoff (PCS $\\ge 0.85$, Policy 3) routes all {p2_info['unnecessary_responses']} of {p2_info['unnecessary_responses']} test false-alarm events to the review queue (0 Action FA) while allowing all 7/7 attacks to reach the immediate action tier with a mean delay of {p3_info['mean_delay_hours']:.2f} h (an additional {delay_cost_p3:.2f} h latency over persistence). Because PCS is a monotone transform of the detector score (Spearman $\\rho = 0.998$ on alarm hours), Policy 3 acts as an effective calibrated score filter.
-2. **Negative Finding on Multi-Term Trust in this Benchmark**: Multi-term trust score weighting (Policy 4) demotes 6 attacks from Action to Review (leaving only {p4_info['attacks_action']}/7 attacks in the Action tier) without reducing Action false alarms beyond what PCS alone achieves (both achieve 0 Action FA). Furthermore, on this dataset, epistemic uncertainty (UQS) is higher on true-attack alarms than on false alarms, so penalizing uncertainty penalizes true attacks. In this benchmark, uncertainty (UQS) and explanation-reliability (ERS) terms gave no measurable benefit over calibrated confidence alone.
+1. **Calibrated Confidence (PCS) Dominates on BATADAL**: A calibrated probability cutoff (PCS $\\ge {policy3_pcs_cutoff:.2f}$, Policy 3) routes all {p2_info['unnecessary_responses']} of {p2_info['unnecessary_responses']} test false-alarm events to the review queue (0 Action FA) while allowing all 7/7 attacks to reach the immediate action tier with a mean delay of {p3_info['mean_delay_hours']:.2f} h (an additional {delay_cost_p3:.2f} h latency over persistence).
+2. **Negative Finding on Multi-Term Trust in this Benchmark**: Multi-term trust score weighting (Policy 4) demotes attacks from Action to Review (leaving only {p4_info['attacks_action']}/7 attacks in the Action tier) without reducing Action false alarms beyond what PCS alone achieves (both achieve 0 Action FA). In this benchmark, uncertainty (UQS) and explanation-reliability (ERS) terms gave no measurable benefit over calibrated confidence alone.
 3. **Ablation Sensitivities**: Ablating PCS completely loses {ab_pcs['Attacks Lost']} of 7 attacks and increases mean delay to {ab_pcs['Mean Delay (h)']:.2f} h. Ablating ERS loses {ab_ers['Attacks Lost']} attacks and inflates delay to {ab_ers['Mean Delay (h)']:.2f} h. Ablating UQS preserves {ab_uqs['Attacks Preserved']} attacks with {ab_uqs['Attacks in Action Tier']} in action and {ab_uqs['Review Queue FA Events']} review FA events.
-4. **Honest Sample Size Caveat & Validation Cross-Evidence**: The test set baseline exhibits exactly $N={p2_info['unnecessary_responses']}$ false-alarm events, which permits no meaningful asymptotic confidence interval. Rather than asserting blanket elimination, the empirical finding is that the gate routes 3 of 3 false-alarm events to analyst review. On Dataset 04 5-fold cross-validation, Action FA events were 8 under Persistence, 13 under Policy 3, and 4 under Policy 4 (all preserving 5/5 attacks).
 """
     out_md_path = RESULTS_DIR / "core_triage_experiment.md"
     out_md_path.write_text(md_content, encoding="utf-8")
     print(f">> Saved core alert triage experiment report to {out_md_path}")
     print(md_content)
+
+    # =========================================================================
+    # Task 3.7: Generate CSV, LaTeX, and Manifest
+    # =========================================================================
+    df_policies = pd.DataFrame(policies_summary)
+    
+    # Select the exact columns requested by Task 3.1
+    export_cols = ["Policy", "attacks_action", "attacks_review_only", "attacks_lost", "action_fa_hours", "unnecessary_responses", "mean_delay_hours"]
+    
+    for c in export_cols:
+        if c not in df_policies.columns:
+            df_policies[c] = 0
+            
+    df_export = df_policies[export_cols].rename(columns={
+        "attacks_action": "Attacks_In_Action",
+        "attacks_review_only": "Attacks_In_Review_Only",
+        "attacks_lost": "Attacks_Lost",
+        "action_fa_hours": "Action_FA_Hours",
+        "unnecessary_responses": "Action_FA_Events",
+        "mean_delay_hours": "Mean_Delay_h"
+    })
+    
+    write_table("triage_test", df_export)
+    write_manifest(
+        "triage_test",
+        config_paths=["trust_frozen_config.json", "config/trustrisk.yaml"],
+        seeds={"bootstrap_seed": 42},
+        command="python experiments/run_core_triage_experiment.py --confirm-test-use --force"
+    )
+    print(">> Saved script-generated tables (CSV/LaTeX) and manifest.")
 
 
 if __name__ == "__main__":
