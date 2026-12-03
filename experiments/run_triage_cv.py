@@ -102,9 +102,9 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
         uq = EpistemicUncertaintyQuantifier(n_estimators=10, block_size=24).fit(X[train_idx])
         uqs = uq.compute_uqs(X)
 
-        # 4. Compute ERS on z-matrix
+        # 4. Compute ERS on z-matrix (Task 3.9: pass FOLD detector, not frozen)
         Z = ((X - det.mu) / det.sd)[:, det.keep]
-        ers = ExplanationReliabilityEstimator().compute_ers(Z)
+        ers = ExplanationReliabilityEstimator(checkpoint=det.to_checkpoint()).compute_ers(Z)
 
         folds_data.append({
             "fold": k,

@@ -109,6 +109,21 @@ class ResidualDetector:
         """Threshold = q-th percentile of the TRAINING scores (never of validation/test)."""
         return float(np.percentile(self.train_scores, q))
 
+    def to_checkpoint(self):
+        """Export the minimal checkpoint dict consumed by ExplanationReliabilityEstimator.
+
+        Task 3.9: use this in cross-validation to pass the FOLD detector to ERS
+        instead of letting ERS silently load the frozen (all-data) detector.
+        """
+        return {
+            "mu": np.asarray(self.mu, dtype=float),
+            "sd": np.asarray(self.sd, dtype=float),
+            "keep": np.asarray(self.keep, dtype=bool),
+            "models": [
+                {"coef": np.asarray(m.coef_, dtype=float), "intercept": float(m.intercept_)}
+                for m in self.models
+            ],
+        }
 
 # ---------- metrics (pointwise; no point-adjustment anywhere) ----------
 def confusion(y, p):
