@@ -1,10 +1,10 @@
 {
   "run_name": "wntr_stress",
-  "commit": "a6fb596f0a85e3209f8338fbb6351788ccb91dd4",
-  "date": "2026-12-03T15:56:29.681898",
+  "commit": "f92bddf7e8243a7f2a34ad34fbb0c1e754f25fac",
+  "date": "2026-12-04T20:48:56.198615",
   "config_checksums": {
     "trust_frozen_config.json": "d1cbcfaabdfeb673",
-    "config/trustrisk.yaml": "c69ef2bbe33e8631"
+    "config/trustrisk.yaml": "c6d88fa0e201f0e5"
   },
   "seeds": {
     "simulation_seed": 42

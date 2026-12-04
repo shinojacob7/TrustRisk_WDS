@@ -5,5 +5,5 @@
 | **LightGBM Gradient Boosted Trees** | 0.7116 | 0.9827 | 0.5577 | 0.9951 | 7 / 7 | 2 | 5.57 h |
 | **Raw Detector Threshold (Instantaneous)** | 0.8115 | 0.9792 | 0.6929 | 0.9927 | 7 / 7 | 4 | 1.57 h |
 | **Multi-Sensor Ridge Residual (Ours)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 3 | 4.86 h |
-| **TrustRisk-WDS Policy 4 (Trust Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 5.71 h |
+| **TrustRisk-WDS Policy 4 (Trust Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 10.14 h |
 | **TrustRisk-WDS Policy 5 (Trust-Risk Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 6.86 h |
