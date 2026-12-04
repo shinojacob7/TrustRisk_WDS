@@ -1,5 +1,5 @@
 {
-  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c",
   "headline_policies": [
     {
       "Policy": "Policy 1: Raw Detector Threshold",
@@ -152,11 +152,11 @@
       "Policy": "Policy 4: Trust-Gated Triage (Full ATI)",
       "attacks_preserved": "7/7",
       "attacks_preserved_count": 7,
-      "attacks_action": 1,
-      "attacks_review_only": 6,
+      "attacks_action": 3,
+      "attacks_review_only": 4,
       "attacks_lost": 0,
-      "mean_delay_hours": 5.71,
-      "median_delay_hours": 3.0,
+      "mean_delay_hours": 10.14,
+      "median_delay_hours": 7.0,
       "unnecessary_responses": 0,
       "action_fa_hours": 0,
       "action_fa_rate_week": 0.0,
@@ -176,20 +176,20 @@
           100.0
         ],
         "attacks_action_pct_95ci": [
-          0.0,
-          42.9
+          14.3,
+          85.7
         ],
         "attacks_review_pct_95ci": [
-          57.1,
-          100.0
+          14.3,
+          85.7
         ],
         "attacks_lost_pct_95ci": [
           0.0,
           0.0
         ],
         "mean_delay_hours_95ci": [
-          2.29,
-          9.57
+          3.57,
+          18.57
         ],
         "review_fa_events_95ci": [
           0.0,
@@ -253,6 +253,7 @@
       "Attacks in Action Tier": 3,
       "Attacks in Review Queue": 4,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 9.0
@@ -262,6 +263,7 @@
       "Attacks in Action Tier": 3,
       "Attacks in Review Queue": 4,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 10.14
@@ -271,6 +273,7 @@
       "Attacks in Action Tier": 3,
       "Attacks in Review Queue": 4,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 10.14
@@ -280,6 +283,7 @@
       "Attacks in Action Tier": 3,
       "Attacks in Review Queue": 4,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 15.57
@@ -289,6 +293,7 @@
       "Attacks in Action Tier": 1,
       "Attacks in Review Queue": 6,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 5.71
@@ -298,6 +303,7 @@
       "Attacks in Action Tier": 0,
       "Attacks in Review Queue": 7,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
       "Review FA Events": 2,
       "Mean Delay (h)": 5.43
@@ -305,54 +311,59 @@
   ],
   "component_ablation": [
     {
-      "Configuration": "Full Trust Score (3-term: 0.30 PCS + 0.40(1-UQS) + 0.30 ERS)",
+      "Configuration": "Full Trust Score (3-term: 0.40 PCS + 0.50(1-UQS) + 0.10 ERS)",
       "Attacks Preserved": "7/7",
-      "Attacks in Action Tier": 1,
-      "Attacks in Review Queue": 6,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
       "Review Queue FA Events": 2,
-      "Mean Delay (h)": 5.71
+      "Mean Delay (h)": 10.14
     },
     {
-      "Configuration": "Ablate PCS (w_uqs=0.57, w_ers=0.43)",
+      "Configuration": "Ablate PCS (w_uqs=0.83, w_ers=0.17)",
       "Attacks Preserved": "5/7",
-      "Attacks in Action Tier": 0,
-      "Attacks in Review Queue": 5,
+      "Attacks in Action Tier": 5,
+      "Attacks in Review Queue": 0,
       "Attacks Lost": 2,
-      "Unnecessary Responses (Action FA)": 0,
-      "Review Queue FA Events": 3,
-      "Mean Delay (h)": 17.71
+      "Action FA Hours": 1,
+      "Unnecessary Responses (Action FA)": 1,
+      "Review Queue FA Events": 2,
+      "Mean Delay (h)": 29.43
     },
     {
-      "Configuration": "Ablate UQS (w_pcs=0.50, w_ers=0.50)",
+      "Configuration": "Ablate UQS (w_pcs=0.80, w_ers=0.20)",
       "Attacks Preserved": "7/7",
       "Attacks in Action Tier": 7,
       "Attacks in Review Queue": 0,
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
-      "Review Queue FA Events": 3,
+      "Review Queue FA Events": 0,
       "Mean Delay (h)": 6.57
     },
     {
-      "Configuration": "Ablate ERS (w_pcs=0.43, w_uqs=0.57)",
+      "Configuration": "Ablate ERS (w_pcs=0.44, w_uqs=0.56)",
       "Attacks Preserved": "3/7",
-      "Attacks in Action Tier": 0,
-      "Attacks in Review Queue": 3,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 0,
       "Attacks Lost": 4,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
       "Review Queue FA Events": 0,
-      "Mean Delay (h)": 27.29
+      "Mean Delay (h)": 33.86
     },
     {
       "Configuration": "Ablate Risk Gate (Policy 4 Trust-Only vs Policy 5 Risk-Gated)",
       "Attacks Preserved": "7/7",
-      "Attacks in Action Tier": "1 (P4) vs 2 (P5)",
-      "Attacks in Review Queue": "6 (P4) vs 5 (P5)",
+      "Attacks in Action Tier": "3 (P4) vs 2 (P5)",
+      "Attacks in Review Queue": "4 (P4) vs 5 (P5)",
       "Attacks Lost": 0,
+      "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
       "Review Queue FA Events": 0,
-      "Mean Delay (h)": "5.71h (P4) vs 6.86h (P5)"
+      "Mean Delay (h)": "10.14h (P4) vs 6.86h (P5)"
     }
   ],
   "definitions": {

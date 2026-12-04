@@ -1,0 +1,13 @@
+{
+  "run_name": "wntr_stress",
+  "commit": "f92bddf7e8243a7f2a34ad34fbb0c1e754f25fac",
+  "date": "2026-12-04T20:48:56.198615",
+  "config_checksums": {
+    "trust_frozen_config.json": "d1cbcfaabdfeb673",
+    "config/trustrisk.yaml": "c6d88fa0e201f0e5"
+  },
+  "seeds": {
+    "simulation_seed": 42
+  },
+  "command": "python experiments/simulate_wntr_attack_benchmark.py"
+}
