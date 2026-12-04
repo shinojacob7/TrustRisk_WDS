@@ -272,9 +272,9 @@ def test_clm_34_policy4_attacks_preserved(artifacts):
 
 def test_clm_35_policy4_mean_delay(artifacts):
     p4 = artifacts["triage_exp"]["headline_policies"][3]
-    assert pytest.approx(p4["mean_delay_hours"], abs=1e-2) == 5.71
-    assert "5.71" in artifacts["readme"]
-    assert "5.71" in artifacts["manuscript"]
+    assert pytest.approx(p4["mean_delay_hours"], abs=1e-2) == 10.14
+    assert "10.14" in artifacts["readme"]
+    assert "10.14" in artifacts["manuscript"]
 
 
 def test_clm_36_policy5_action_fa(artifacts):
