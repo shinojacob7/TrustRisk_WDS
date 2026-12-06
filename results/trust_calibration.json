@@ -1,12 +1,12 @@
 {
-  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c",
   "validation": {
     "ece_before": 0.019772759412762957,
-    "ece_after": 0.005236570488978755,
+    "ece_after": 0.005236570488978744,
     "brier_before": 0.02586505563473712,
     "brier_after": 0.02409498341098581,
     "nll_before": 0.13857508591950096,
-    "nll_after": 0.10366963849805062,
+    "nll_after": 0.10366963849805064,
     "uqs_auroc": 0.713819761114008,
     "uqs_auroc_ci": [
       0.6508173396088414,
@@ -15,11 +15,11 @@
   },
   "test": {
     "ece_before": 0.05457250345329999,
-    "ece_after": 0.05549956726226663,
+    "ece_after": 0.055499567262266646,
     "brier_before": 0.057623123919620926,
     "brier_after": 0.06732316311640299,
     "nll_before": 0.30194276825293725,
-    "nll_after": 0.27313585970263843,
+    "nll_after": 0.2731358597026385,
     "uqs_auroc": 0.5993958149130563,
     "uqs_auroc_ci": [
       0.5460086503224081,
@@ -34,7 +34,7 @@
   },
   "calibration_limitation_note": "Platt scaling and Isotonic regression do not transfer to test period due to a ~3.75x attack prevalence shift (5.9% in validation pool vs 19.5% on test).",
   "platt_scale": 0.37500821840898335,
-  "platt_bias": -4.653164104237502,
+  "platt_bias": -4.6531641042375025,
   "effective_temperature": 2.6666082259280026,
   "ers_stats": {
     "min": 0.6801673101673102,
@@ -47,8 +47,8 @@
     "attack_fp_diff": 0.066422990206774
   },
   "ati_counts": {
-    "action": 7,
-    "review": 1323,
-    "monitor": 759
+    "action": 0,
+    "review": 185,
+    "monitor": 1904
   }
 }

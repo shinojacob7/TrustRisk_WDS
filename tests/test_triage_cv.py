@@ -26,8 +26,8 @@ def test_trust_frozen_config_exists_and_valid():
 
     # Verify validation performance preserves all attacks
     vm = cfg["validation_metrics"]
-    assert vm["attacks_preserved"] == "5/5"
-    assert vm["action_fa_events"] <= 5
+    assert vm["attacks_in_action"] == 5
+    assert vm["action_fa_hours"] == 10
 
 
 def test_triage_cv_reports_exist():

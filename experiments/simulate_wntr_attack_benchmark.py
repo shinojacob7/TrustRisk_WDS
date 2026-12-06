@@ -21,6 +21,9 @@ import wntr
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from experiments.results_writer import write_table, write_manifest
+
 from config.loader import get_config_hash
 RESULTS_DIR = ROOT / "results"
 TABLES_DIR = RESULTS_DIR / "tables"
@@ -219,6 +222,7 @@ def evaluate_triage_on_wntr_benchmark():
         act_fa_runs = runs(act & normal_mask)
         rev_fa_runs = runs(rev & normal_mask)
         action_fa = len(act_fa_runs)
+        action_fa_hours = int((act & normal_mask).sum())  # <-- NEW
         review_fa = len(rev_fa_runs)
 
         if pol["name"].startswith("Policy 2"):
@@ -236,6 +240,7 @@ def evaluate_triage_on_wntr_benchmark():
             "attacks_preserved": f"{preserved}/{len(attack_events)}",
             "attacks_in_action": in_action,
             "action_fa_events": action_fa,
+            "action_fa_hours": action_fa_hours,  # <-- NEW
             "review_fa_events": review_fa,
             "reduction_vs_persist": reduction,
             "mean_delay_hours": round(mean_delay, 2)
@@ -267,30 +272,14 @@ def evaluate_triage_on_wntr_benchmark():
             f"{p_clean} & \\textbf{{{r['attacks_preserved']}}} & {r['attacks_in_action']} & \\textbf{{{r['action_fa_events']}}} & {r['review_fa_events']} & {r['reduction_vs_persist']} & {r['mean_delay_hours']:.2f} h \\\\"
         )
 
-    table_md = "\n".join(md_lines) + "\n"
+        table_md = "\n".join(md_lines) + "\n"
     (TABLES_DIR / "table6_wntr_benchmark.md").write_text(table_md, encoding="utf-8")
-
-    table_tex = (
-        r"\begin{table}[htbp]" + "\n"
-        r"\centering" + "\n"
-        r"\caption{Independent WNTR C-Town Synthetic Benchmark Triage Evaluation}" + "\n"
-        r"\label{tab:wntr_benchmark}" + "\n"
-        r"\begin{tabular}{lcccccc}" + "\n"
-        r"\toprule" + "\n"
-        r"Triage Policy & Preserved & Action Tier & Action FA & Review FA & \% Reduction & Delay (h) \\" + "\n"
-        r"\midrule" + "\n" +
-        "\n".join(tex_rows) + "\n" +
-        r"\bottomrule" + "\n"
-        r"\end{tabular}" + "\n"
-        r"\end{table}" + "\n"
-    )
-    (LATEX_DIR / "table6_wntr_benchmark.tex").write_text(table_tex, encoding="utf-8")
 
     md_summary = f"""# Second Independent Benchmark: WNTR C-Town Extended-Period Evaluation
 
-**Dataset**: WNTR-Simulated C-Town 14-Day Network Telemetry (`WNTR_CTOWN_synthetic_attack_dataset.csv`)  
-**Duration**: 336 hours (240 hours normal operational background, 96 hours across 4 cyber-physical attack scenarios).  
-**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence).  
+**Dataset**: WNTR-Simulated C-Town 14-Day Network Telemetry (`WNTR_CTOWN_synthetic_attack_dataset.csv`)
+**Duration**: 336 hours (240 hours normal operational background, 96 hours across 4 cyber-physical attack scenarios).
+**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence).
 
 ---
 
@@ -305,6 +294,31 @@ def evaluate_triage_on_wntr_benchmark():
 """
     (RESULTS_DIR / "wntr_benchmark_report.md").write_text(md_summary, encoding="utf-8")
     print(f">> WNTR Benchmark Evaluation complete! Saved reports to {RESULTS_DIR / 'wntr_benchmark_report.md'}.")
+
+    # =========================================================================
+    # Task 3.7: Generate CSV, LaTeX, and Manifest
+    # =========================================================================
+    df_wntr = pd.DataFrame(results)
+
+    export_cols = ["policy", "attacks_in_action", "action_fa_hours", "action_fa_events", "review_fa_events", "mean_delay_hours"]
+
+    df_export = df_wntr[export_cols].rename(columns={
+        "policy": "Policy",
+        "attacks_in_action": "Attacks_In_Action",
+        "action_fa_hours": "Action_FA_Hours",
+        "action_fa_events": "Action_FA_Events",
+        "review_fa_events": "Review_FA_Events",
+        "mean_delay_hours": "Mean_Delay_h"
+    })
+
+    write_table("wntr_stress", df_export)
+    write_manifest(
+        "wntr_stress",
+        config_paths=["trust_frozen_config.json", "config/trustrisk.yaml"],
+        seeds={"simulation_seed": 42},
+        command="python experiments/simulate_wntr_attack_benchmark.py"
+    )
+    print(">> Saved script-generated WNTR tables (CSV/LaTeX) and manifest.")
 
 
 if __name__ == "__main__":

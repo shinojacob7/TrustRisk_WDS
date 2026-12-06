@@ -43,7 +43,7 @@ The test suite checks the listed claims against their recorded artifacts or inde
 | **CLM-32** | Policy 4 (Trust Gate) Action False Alarms | `0` | `results/core_triage_experiment.json` | `headline_policies[3]['unnecessary_responses']` | `test_clm_32_policy4_action_fa` |
 | **CLM-33** | Policy 4 Action False Alarm Reduction (Routes 3 of 3 to Review) | `100.0%` | `results/core_triage_experiment.json` | `headline_policies[3]['reduction_vs_persist']` | `test_clm_33_policy4_fa_reduction` |
 | **CLM-34** | Policy 4 Attacks Preserved (Action + Review) | `7/7` | `results/core_triage_experiment.json` | `headline_policies[3]['attacks_preserved']` | `test_clm_34_policy4_attacks_preserved` |
-| **CLM-35** | Policy 4 Mean Operational Response Delay | `5.71` | `results/core_triage_experiment.json` | `headline_policies[3]['mean_delay_hours']` | `test_clm_35_policy4_mean_delay` |
+| **CLM-35** | Policy 4 Mean Operational Response Delay | `10.14` | `results/core_triage_experiment.json` | `headline_policies[3]['mean_delay_hours']` | `test_clm_35_policy4_mean_delay` |
 | **CLM-36** | Policy 5 (Trust-Risk Gate) Action False Alarms | `0` | `results/core_triage_experiment.json` | `headline_policies[4]['unnecessary_responses']` | `test_clm_36_policy5_action_fa` |
 | **CLM-37** | Policy 5 Attacks Preserved (Action + Review) | `7/7` | `results/core_triage_experiment.json` | `headline_policies[4]['attacks_preserved']` | `test_clm_37_policy5_attacks_preserved` |
 | **CLM-38** | Policy 5 Mean Operational Response Delay | `6.86` | `results/core_triage_experiment.json` | `headline_policies[4]['mean_delay_hours']` | `test_clm_38_policy5_mean_delay` |
