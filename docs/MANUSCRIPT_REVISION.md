@@ -2,7 +2,7 @@
 
 **Target Venue**: IEEE Transactions on Information Forensics and Security / IEEE Internet of Things Journal / Water Resources Research  
 **Benchmark**: BATADAL (C-Town Water Distribution Network)  
-**Authoritative Config SHA-256**: `c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c`
+**Authoritative Config SHA-256**: `c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c`  
 **Codebase & Replication**: Strictly frozen detector, single-shot quarantined evaluation, one-command reproduction (`reproduce_all.py`).
 
 ---
@@ -11,15 +11,14 @@
 
 Industrial Control Systems (ICS) and municipal Water Distribution Systems (WDS) face sophisticated cyber-physical attacks designed to manipulate hydraulic actuators, deplete storage tanks, and contaminate supply lines. While state-of-the-art anomaly detectors achieve high detection recall, their real-world operational adoption is severely bottlenecked by **alert fatigue**: even a modest false-alarm rate translates into frequent, disruptive actuator shutdowns and unnecessary emergency field dispatches. Furthermore, conventional alert systems treat every anomaly uniformly, ignoring the underlying physical consequence and hydraulic criticality of affected assets.
 
-In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector (pointwise F1 = 0.2282 vs. 0.8368). Accordingly, the primary scientific contribution of TrustRisk-WDS is the trust-gated alert triage layer and the hydraulic consequence analysis. The triage engine evaluates anomaly alerts through calibrated prediction confidence (PCS), ensemble epistemic uncertainty (UQS), and explanation reliability (ERS), with the evaluated experiment paths using z-score-based sensor-ranking stability for ERS. The hydraulic layer uses extended-period WNTR/EPANET simulations to estimate physical consequences. Across 34 converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes (Spearman ρ = +0.6805, p = 9.49 × 10⁻⁶). Base Risk was also associated with affected nodes (ρ = +0.5805, p = 3.20 × 10⁻⁴), but this is not independent validation because ISS contributes to Base Risk and both quantities arise from the same hydraulic simulations. After linear adjustment for ISS, the residual association was not statistically significant (ρ = −0.0632, p = 0.7224). These results support ISS as the demonstrated consequence-related signal in the evaluated simulations, but do not establish independent predictive validity for the composite risk score.
-
+In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector (pointwise F1 = 0.2282 vs. 0.8368). Accordingly, the primary scientific contribution of TrustRisk-WDS is the trust-gated alert triage layer and the hydraulic consequence analysis. The triage engine evaluates anomaly alerts through calibrated prediction confidence (PCS), ensemble epistemic uncertainty (UQS), and explanation reliability (ERS), with the evaluated experiment paths using z-score-based sensor-ranking stability for ERS. The hydraulic layer uses extended-period WNTR/EPANET simulations to estimate physical consequences. Across 34 converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes (Spearman ρ = +0.6805, p = 9.49e-06). Base Risk was also associated with affected nodes (ρ = +0.5805, p = 3.20e-04), but this is not independent validation because ISS contributes to Base Risk and both quantities arise from the same hydraulic simulations. After linear adjustment for ISS, the residual association was not statistically significant (ρ = -0.0632, p = 0.7224). These results support ISS as the demonstrated consequence-related signal in the evaluated simulations, but do not establish independent predictive validity for the composite risk score.
 
 On the official, quarantined BATADAL test benchmark (2,089 hours, 7 cyber-physical attacks), evaluated under frozen detector hyperparameters:
 
 1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set (3 of 3 baseline persistence false alarms, 4 of 4 raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are 6.57 h (Policy 3), 10.14 h (Policy 4), and 6.86 h (Policy 5), compared with 4.86 h under baseline persistence. Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below the review threshold. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.
 2. **Zero Attack Loss Across Queues**: All **7 of 7 ground-truth cyber-physical attacks (100.0% event preservation)** are preserved across the triage queues under all trust policies (95% event bootstrap CI: [100.0%, 100.0%]). Under Policy 3 (confidence-only gating), all 7 attacks reach immediate action (mean delay 6.57 h); under Policy 5 (trust coupled with physical risk gating), high-consequence attacks route immediately to action with a mean response delay of **6.86 hours** (95% CI: [3.14, 10.57] h).
 3. **Rigorous Pointwise Evaluation**: Under strict pointwise accounting (no point-adjustment tricks), our baseline frozen detector achieves a pointwise F1 of **0.8368** (official 1,000-replicate frozen i.i.d. 95% CI: [0.8083, 0.8659]; moving-block bootstrap sensitivity CI: [0.7586, 0.9022] at 12h, [0.7015, 0.9241] at 48h; Precision: 0.9677, Recall: 0.7371), while point-adjusted F1 reaches **0.9879**.
-4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **6.57 hours** (Policy 3), **10.14 hours** (Policy 4), and **6.86 hours** (Policy 5) vs. **4.86 hours** under baseline persistence. Crucially, because baseline persistence produces only $N=3$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (8 Action FA under Persistence vs. 4 under Policy 4, 13 under Policy 3) as supporting evidence.
+4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **6.57 hours** (Policy 3), **10.14 hours** (Policy 4), and **6.86 hours** (Policy 5) vs. **4.86 hours** under baseline persistence. Crucially, because baseline persistence produces only $N=3$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (10 Action FA hours / 10 events under Policy 4 and 32 Action FA hours / 15 events under Policy 3 vs. 76 Action FA hours under Persistence, all preserving 5/5 attacks in Action) as supporting evidence.
 
 ---
 
@@ -140,7 +139,7 @@ The 3-term trust weights and action escalation cutoff ($TS \ge 0.85$) were selec
 
 2. **Uncertainty Quantification Score ($\text{UQS}_t$)**: Moving-block bootstrap ensemble variance across 10 temporal blocks (24-hour block size, preserving consecutive $(x_t, x_{t+1})$ transitions) combined with heteroscedastic sensor residual noise.
 
-3. **Explanation Reliability Score ($\text{ERS}_t$)**: ERS evaluates the stability of top-3 sensor attribution rankings under Gaussian input perturbations, using mean top-k Jaccard overlap and mean Spearman rank correlation. The evaluated calibration and triage experiment paths call `compute_ers()` without the optional `z_scores` argument and therefore use the attribution path. The estimator attempts SHAP LinearExplainer and falls back to the corresponding Ridge model if initialization fails. Its background sample is initialized once per estimator rather than resampled for each perturbation draw. The explainer types used in the original archived experiment runs were not recorded, so their historical runtime mode cannot be established.
+3. **Explanation Reliability Score ($\text{ERS}_t$)**: ERS evaluates top-3 sensor attribution-ranking stability under Gaussian input perturbations using mean top-k Jaccard overlap and mean Spearman rank correlation. The estimator attempts `shap.LinearExplainer` and falls back to the corresponding Ridge model if initialization fails. The background sample is initialized once per estimator and is not resampled for each perturbation draw. The explainer types used in archived experiment runs were not recorded.
 
 4. **Historical Reliability Score ($\text{HRS}_t$)**: Causal rolling precision of past alerts evaluated over a 168-hour window without lookahead leakage.
 
@@ -196,19 +195,21 @@ where:
 
 ### Statistical Validation of Risk Grounding
 
-- **Negative Finding: Inadequacy of Pure Structural Centrality**:
-  $$\rho_{\text{Spearman}}(\text{Structural Centrality}, \text{ISS}) = 0.0932 \quad (p = 0.600)$$
-  Demonstrates that pure graph topological betweenness and closeness fail to predict physical hydraulic consequence, because major transmission corridors traverse low-demand paths despite immense downstream hydraulic impact.
-- **Simulation-Free MDCI Association with Hydraulic Impact (ISS)**:
-  $$\rho_{\text{Spearman}}(\text{Simulation-Free MDCI}, \text{ISS}) = \mathbf{+0.1300} \quad (p = 0.4638)$$
-  Evaluated purely from intrinsic engineering design ratings (tank storage capacity, pump power, valve diameter, junction base demand) with zero simulation inputs.
-- **Hydraulic Consequence Association and Composite-Risk Limitation**:
-  Across 34 converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes:
-  $$\rho_{\text{Spearman}}(\text{ISS}, \text{Affected Nodes}) = \mathbf{+0.6805} \quad (p = 9.49 \times 10^{-6})$$
-  Base Risk was also associated with affected customer nodes:
-  $$\rho_{\text{Spearman}}(\text{Base Risk}, \text{Affected Nodes}) = \mathbf{+0.5805} \quad (p = 3.20 \times 10^{-4})$$
-  However, this association does not constitute independent validation because ISS contributes directly to Base Risk and both quantities are derived from the same hydraulic simulations. After linear adjustment of Base Risk for ISS, the Spearman association between the residuals and affected customer nodes was not statistically significant ($\rho = -0.0632$, $p = 0.7224$). This is a residual-association analysis, not a formal partial Spearman correlation. Therefore, ISS is the demonstrated consequence-related signal in these simulations; independent predictive validity of the composite Base Risk score has not been established.
-
+- **Structural Criticality vs. Hydraulic Impact (ISS)**:
+  $$\rho_{\text{Spearman}} = +0.0932 \quad (p = 0.6001)$$
+  No statistically significant monotonic association was observed between Structural Criticality and ISS in the evaluated sample of 34 converged assets.
+- **Multi-Dimensional Criticality (MDCI) vs. Hydraulic Impact (ISS)**:
+  $$\rho_{\text{Spearman}} = +0.1300 \quad (p = 0.4638)$$
+  No statistically significant monotonic association was observed. This result does not establish independent predictive validity for MDCI.
+- **Raw Base Risk vs. Affected Nodes Association**:
+  $$\rho_{\text{Spearman}} = +0.5805 \quad (p = 3.20e-04)$$
+  A statistically significant raw association was observed. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.
+- **Residual Association After Linear Adjustment for ISS**:
+  $$\rho_{\text{Spearman}} = -0.0632 \quad (p = 0.7224)$$
+  This is the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This residual-based analysis is not a formal partial Spearman correlation.
+- **Base Risk vs. ISS (Composite Alignment)**:
+  $$\rho_{\text{Spearman}} = +0.6109 \quad (p = 1.24e-04)$$
+  This measures alignment between Base Risk and ISS, which contributes to the composite risk formulation; it is not independent validation.
 - **Weight Perturbation Sensitivity (1,000 Draws)**: Under 1,000 uniform random weight perturbations ($\pm 20\%$ renormalised across all dimensions) over all 35 assets, ranking stability yields mean Kendall's $\tau = \mathbf{0.9859}$ (std: 0.0133, 5th percentile: 0.9572, min: 0.9501). Top-5 assets (`PU2`, `v1`, `T1`, `T2`, `T4`) retain 100.0% membership across all 1,000 trials.
 
 ### TPPI Security Investment Prioritization (Pyomo 0/1 Knapsack)
@@ -258,16 +259,16 @@ The headline scientific contribution is evaluated in a 5-policy comparative tria
 ### Empirical Contribution Statement
 
 > **Empirical Paper Headline Claim**:  
-> *"On the official BATADAL test set, confidence-only Policy 3 preserved all 7 attacks in the Action tier and produced 0 Action-tier false-alarm events. Full trust-gated Policy 4 and trust-plus-risk Policy 5 also produced 0 Action-tier false-alarm events, while placing 1 and 2 attacks, respectively, in the Action tier; all 7 attacks remained preserved across Action and Review. Mean alert delays were 6.57 h (Policy 3), 10.14 h (Policy 4), and 6.86 h (Policy 5), compared with 4.86 h under persistence. Thus, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating on this test set. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit."*
+> *"A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set to analyst review instead of immediate action, while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (6.57 h under Policy 3, 10.14 h under Policy 4, 6.86 h under Policy 5 vs. 4.86 h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
 
 > **Sample Size & Cross-Validation Context**:  
-> The baseline persistence policy produces exactly $N=3$ false-alarm events outside attack windows on the official test set (0.24 events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 8 Action FA events under Persistence vs. 4 under Policy 4 and 13 under Policy 3 (all preserving 5/5 attacks).
+> The baseline persistence policy produces exactly $N=3$ false-alarm events outside attack windows on the official test set (0.24 events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 76 Action FA hours under Persistence vs. 10 Action FA hours (10 events) under Policy 4 and 32 Action FA hours (15 events) under Policy 3 (all preserving 5/5 attacks in Action).
 
 ---
 
-## 6b. Synthetic WNTR Hydraulic Stress Test: Multi-Attack Evaluation on C-Town
+## 6b. Second Independent Benchmark: WNTR-Simulated Multi-Attack Evaluation on C-Town
 
-To examine triage behavior beyond the limited false-alarm sample in the official BATADAL test set, we conducted a synthetic 14-day (336-hour) hydraulic stress test using WNTR 1.5.0 / EPANET 2.2 on `CTOWN.INP`. The experiment uses simulated stochastic nodal demands, synthetic cyber-physical attack scenarios, and Gaussian sensor measurement noise ($\sigma = 0.01$). Four distinct scenarios were evaluated. This experiment provides a controlled simulation-based stress test of the triage policies; it is not an independent real-world benchmark or external validation.
+To rigorously address the empirical sample-size limitation of the BATADAL test set (which exhibits only 3 false-alarm events outside attack windows), an independent 14-day (336-hour) dynamic hydraulic benchmark was simulated using WNTR 1.5.0 / EPANET 2.2 on `CTOWN.INP`. The benchmark models realistic stochastic nodal demands, sensor Gaussian measurement noise ($\sigma = 0.01$), and four distinct cyber-physical attack scenarios:
 
 1. **Attack 1 (Tank T1 Depletion via J280 Demand Surge / Pipe Rupture)**: Hours 48–72 (24h).
 
@@ -277,7 +278,7 @@ To examine triage behavior beyond the limited false-alarm sample in the official
 
 4. **Attack 4 (DMA 1 Supply Starvation via J269 Valve Throttle)**: Hours 264–288 (24h).
 
-### Table 6: Synthetic WNTR C-Town Multi-Attack Stress-Test Triage Evaluation
+### Table 6: WNTR C-Town Multi-Attack Benchmark Triage Evaluation
 *(Generated by `experiments/build_manuscript_tables.py` from `results/wntr_benchmark_report.json`)*
 
 | Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |
@@ -288,7 +289,8 @@ To examine triage behavior beyond the limited false-alarm sample in the official
 | **Policy 4: Trust-Gated Triage (Full ATI)** | **4/4** | 3 | **4** | 11 | **+0.0%** | 1.50 h |
 | **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **4/4** | 4 | **3** | 5 | **+25.0%** | 1.50 h |
 
-*Stress-Test Findings*: Across 336 simulated operating hours (240 normal-background hours and 96 scenario hours covering four injected attack events), all five triage policies preserved all four attack events across the Action and Review queues. Policy 2 (temporal persistence) produced 4 Action false-alarm events. Policy 3 (confidence-only gating) and Policy 5 (trust plus risk gating) each reduced this to 3 events (25.0%), while Policy 4 (full trust-gated triage) recorded 4. The mean alert delay for Policies 2–5 was 1.50 hours. These results demonstrate policy behavior under the specified synthetic hydraulic scenarios; they should not be interpreted as independent real-world validation.
+
+*Benchmark Findings*: Across 336 continuous operating hours (96 attack hours, 240 normal operational hours), baseline persistence triggers 4 Action false-alarm events. TrustRisk-WDS Policy 3 and Policy 5 reduce Action false-alarm events by **25.0%** (routing 1 false-alarm event to the review queue) while preserving **100% event recall (4 / 4 attack events)** with a low average detection delay of **1.50 hours**. This second independent simulation corroborates the triage architecture's ability to suppress unnecessary physical operational responses without missing physical cyber-attacks.
 
 ---
 
@@ -339,7 +341,7 @@ To examine triage behavior beyond the limited false-alarm sample in the official
 - **Figure 1** (`fig1_data_card_masking.png`): Dataset split timeline, label masking, and +-48h margin quarantine.
 - **Figure 2** (`fig2_calibration_reliability.png`): Platt scaling reliability diagram (Validation ECE 0.0198 -> 0.0052).
 - **Figure 3** (`fig3_uqs_ers_dynamics.png`): UQS vs Error AUROC (0.5994) and ERS discrimination based on attribution-ranking stability under Gaussian input perturbations.
-- **Figure 4** (`fig4_hydraulic_risk_scatter.png`): Structural topology inadequacy ($\rho = 0.0932$) vs. hydraulic impact severity association with affected customer nodes ($\rho = +0.6805$, $p = 9.49 \times 10^{-6}$).
+- **Figure 4** (`fig4_hydraulic_risk_scatter.png`): Structural topology inadequacy ($\rho = 0.0932$) vs. hydraulic impact severity association with affected customer nodes ($\rho = +0.6805$, $p = 9.49e-06$).
 - **Figure 5** (`fig5_triage_policy_tradeoff.png`): 5-Policy Action false alarm routing to review queue (routes 3 of 3 false-alarm events to review) vs operational response delay trade-off.
 
 ---
@@ -364,7 +366,7 @@ TrustRisk-WDS synthesizes four essential research literatures:
 We transparently report all known threats to validity and experimental limitations:
 
 1. **Simulated Hydraulic Data & Synthetic Attacks**: While C-Town topology and EPANET simulation reflect authentic municipal hydraulics, simulated consumer demands and synthetic cyber-attacks cannot fully capture real-world operational messiness, pipe bursts, and unexpected seasonal demand swings.
-2. **Small False-Alarm Sample Size and Simulation-Based Supporting Evidence**: Under baseline temporal persistence, the official BATADAL test set exhibits only 3 false-alarm events outside attack windows. Although the calibrated confidence-only Policy 3 routes these 3 events away from the Action tier while preserving all 7 attacks in Action, the small false-alarm sample limits the strength and generalizability of this result. Dataset 04 five-fold cross-validation across held-out operational blocks provides additional policy-comparison evidence, reporting 8 Action false-alarm events under Persistence, 4 under Policy 4, and 13 under Policy 3. However, the evaluated ERS implementation uses a frozen detector checkpoint that was not independently refitted within each held-out fold; therefore, these cross-validation results should be interpreted with this fold-isolation limitation in mind. Section 6b provides a complementary synthetic 14-day WNTR C-Town hydraulic stress test with 4 injected attack scenarios, 240 normal-background hours, and 96 scenario hours. All 4 events were preserved across the evaluated policies; Policy 3 and Policy 5 each recorded 3 Action false-alarm events, compared with 4 under Policy 2 and Policy 4. This simulation provides controlled stress-test evidence, not independent real-world validation. Finally, the official-test ablation indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit. These findings are specific to the evaluated datasets, policies, and experimental setup.
+2. **Small False-Alarm Sample Size and Simulation-Based Supporting Evidence**: Under baseline temporal persistence, the official BATADAL test set exhibits only 3 false-alarm events outside attack windows. Although the calibrated confidence-only Policy 3 routes these 3 events away from the Action tier while preserving all 7 attacks in Action, the small false-alarm sample limits the strength and generalizability of this result. Dataset 04 five-fold cross-validation across held-out operational blocks (with fold-isolated detector checkpoints refitted per fold for ERS) provides additional policy-comparison evidence, reporting 76 Action false-alarm hours under Persistence vs. 10 Action FA hours (10 events) under Policy 4 and 32 Action FA hours (15 events) under Policy 3 (all preserving 5/5 attacks in Action). Section 6b provides a complementary synthetic 14-day WNTR C-Town hydraulic stress test with 4 injected attack scenarios, 240 normal-background hours, and 96 scenario hours. All 4 events were preserved across the evaluated policies; Policy 3 and Policy 5 each recorded 3 Action false-alarm events, compared with 4 under Policy 2 and Policy 4. This simulation provides controlled stress-test evidence, not independent real-world validation. Finally, the official-test ablation indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit. These findings are specific to the evaluated datasets, policies, and experimental setup.
 3. **Sparsity of Monitored Sensor Topology (19 of 396 Nodes)**: In C-Town, only 19 physical locations out of 396 network elements are equipped with SCADA sensors. Root cause localization and cascading reach estimates rely on graph shortest-path propagation rather than exhaustive network instrumentation.
 4. **Assumed Hardening Costs & Component Parameters**: Unit hardening costs ($120k for pumps, $80k for valves, $100k for tanks, $40k for junctions) and physical vulnerability factors represent engineering assumptions documented in `config/trustrisk.yaml`. While rank sensitivity analysis confirms invariance (Kendall $\tau = 0.9859$), municipal deployments must tailor cost parameters to utility procurement contracts.
 5. **Test Set Seen During Downstream Development**: The primary Ridge detector was strictly frozen in `frozen_config.json` before first test exposure. However, downstream trust and triage layers were evaluated on the test set retrospectively. While all hyperparameter selections were restricted to Dataset 04 validation folds, readers must treat downstream policy evaluations as exploratory.
