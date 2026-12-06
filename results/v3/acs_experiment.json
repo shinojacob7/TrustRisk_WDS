@@ -1,0 +1,52 @@
+[
+    {
+        "policy":"Full Trust",
+        "attacks_preserved":"5\/5",
+        "attacks_lost":0,
+        "action_fa_events":4,
+        "review_fa_events":12,
+        "action_fa_hours":4,
+        "review_fa_hours":24,
+        "mean_delay_hours":0.0
+    },
+    {
+        "policy":"Without UQS",
+        "attacks_preserved":"5\/5",
+        "attacks_lost":0,
+        "action_fa_events":10,
+        "review_fa_events":10,
+        "action_fa_hours":19,
+        "review_fa_hours":15,
+        "mean_delay_hours":0.0
+    },
+    {
+        "policy":"Without ERS",
+        "attacks_preserved":"5\/5",
+        "attacks_lost":0,
+        "action_fa_events":2,
+        "review_fa_events":10,
+        "action_fa_hours":2,
+        "review_fa_hours":10,
+        "mean_delay_hours":10.0
+    },
+    {
+        "policy":"PCS Only",
+        "attacks_preserved":"5\/5",
+        "attacks_lost":0,
+        "action_fa_events":11,
+        "review_fa_events":6,
+        "action_fa_hours":16,
+        "review_fa_hours":6,
+        "mean_delay_hours":0.0
+    },
+    {
+        "policy":"With ACS",
+        "attacks_preserved":"5\/5",
+        "attacks_lost":0,
+        "action_fa_events":0,
+        "review_fa_events":12,
+        "action_fa_hours":0,
+        "review_fa_hours":21,
+        "mean_delay_hours":0.0
+    }
+]

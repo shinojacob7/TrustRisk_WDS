@@ -1,0 +1,6 @@
+policy,attacks_preserved,attacks_lost,action_fa_events,review_fa_events,action_fa_hours,review_fa_hours,mean_delay_hours
+Full Trust,5/5,0,4,12,4,24,0.0
+Without UQS,5/5,0,10,10,19,15,0.0
+Without ERS,5/5,0,2,10,2,10,10.0
+PCS Only,5/5,0,11,6,16,6,0.0
+With ACS,5/5,0,0,12,0,21,0.0

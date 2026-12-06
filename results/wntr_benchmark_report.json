@@ -1,55 +1,273 @@
 {
   "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
-  "benchmark_name": "WNTR C-Town Extended-Period Synthetic Benchmark",
+  "benchmark_name": "WNTR C-Town Synthetic Demand-Surge Stress Test",
+  "experiment_type": "Synthetic stress test",
+  "dataset": "WNTR-simulated C-Town network",
+  "detector": "Frozen BATADAL-trained detector",
+  "detector_retrained_on_wntr": false,
   "duration_hours": 336,
   "attack_events": 4,
   "attack_hours": 96,
   "normal_hours": 240,
+  "scenario_descriptions": [
+    {
+      "scenario": 1,
+      "start_hour": 48,
+      "end_hour": 72,
+      "junction": "J280",
+      "extra_demand": 0.12,
+      "description": "Extra demand at junction J280"
+    },
+    {
+      "scenario": 2,
+      "start_hour": 120,
+      "end_hour": 144,
+      "junction": "J422",
+      "extra_demand": 0.15,
+      "description": "Extra demand at junction J422"
+    },
+    {
+      "scenario": 3,
+      "start_hour": 192,
+      "end_hour": 216,
+      "junction": "J300",
+      "extra_demand": 0.1,
+      "description": "Extra demand at junction J300"
+    },
+    {
+      "scenario": 4,
+      "start_hour": 264,
+      "end_hour": 288,
+      "junction": "J269",
+      "extra_demand": 0.14,
+      "description": "Extra demand at junction J269"
+    }
+  ],
   "policies": [
     {
       "policy": "Policy 1: Raw Detector Threshold",
-      "attacks_preserved": "4/4",
-      "attacks_in_action": 4,
+      "attacks_reaching_action": 4,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 34,
       "action_fa_events": 12,
+      "review_fa_hours": 0,
       "review_fa_events": 0,
-      "reduction_vs_persist": "0.0%",
-      "mean_delay_hours": 0.0
+      "mean_delay_hours": 0.0,
+      "scenarios": [
+        {
+          "scenario": 1,
+          "junction": "J280",
+          "start_hour": 48,
+          "end_hour": 72,
+          "status": "Action",
+          "delay_hours": 0
+        },
+        {
+          "scenario": 2,
+          "junction": "J422",
+          "start_hour": 120,
+          "end_hour": 144,
+          "status": "Action",
+          "delay_hours": 0
+        },
+        {
+          "scenario": 3,
+          "junction": "J300",
+          "start_hour": 192,
+          "end_hour": 216,
+          "status": "Action",
+          "delay_hours": 0
+        },
+        {
+          "scenario": 4,
+          "junction": "J269",
+          "start_hour": 264,
+          "end_hour": 288,
+          "status": "Action",
+          "delay_hours": 0
+        }
+      ]
     },
     {
       "policy": "Policy 2: Temporal Persistence Smoothing",
-      "attacks_preserved": "4/4",
-      "attacks_in_action": 4,
+      "attacks_reaching_action": 4,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 37,
       "action_fa_events": 4,
+      "review_fa_hours": 0,
       "review_fa_events": 0,
-      "reduction_vs_persist": "+0.0%",
-      "mean_delay_hours": 1.5
+      "mean_delay_hours": 1.5,
+      "scenarios": [
+        {
+          "scenario": 1,
+          "junction": "J280",
+          "start_hour": 48,
+          "end_hour": 72,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 2,
+          "junction": "J422",
+          "start_hour": 120,
+          "end_hour": 144,
+          "status": "Action",
+          "delay_hours": 2
+        },
+        {
+          "scenario": 3,
+          "junction": "J300",
+          "start_hour": 192,
+          "end_hour": 216,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 4,
+          "junction": "J269",
+          "start_hour": 264,
+          "end_hour": 288,
+          "status": "Action",
+          "delay_hours": 2
+        }
+      ]
     },
     {
       "policy": "Policy 3: Confidence-Only Gating (PCS >= 0.85)",
-      "attacks_preserved": "4/4",
-      "attacks_in_action": 3,
+      "attacks_reaching_action": 3,
+      "attacks_review_only": 1,
+      "attacks_lost": 0,
+      "action_fa_hours": 16,
       "action_fa_events": 3,
+      "review_fa_hours": 21,
       "review_fa_events": 4,
-      "reduction_vs_persist": "+25.0%",
-      "mean_delay_hours": 1.5
+      "mean_delay_hours": 1.67,
+      "scenarios": [
+        {
+          "scenario": 1,
+          "junction": "J280",
+          "start_hour": 48,
+          "end_hour": 72,
+          "status": "Review only",
+          "delay_hours": null
+        },
+        {
+          "scenario": 2,
+          "junction": "J422",
+          "start_hour": 120,
+          "end_hour": 144,
+          "status": "Action",
+          "delay_hours": 2
+        },
+        {
+          "scenario": 3,
+          "junction": "J300",
+          "start_hour": 192,
+          "end_hour": 216,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 4,
+          "junction": "J269",
+          "start_hour": 264,
+          "end_hour": 288,
+          "status": "Action",
+          "delay_hours": 2
+        }
+      ]
     },
     {
       "policy": "Policy 4: Trust-Gated Triage (Full ATI)",
-      "attacks_preserved": "4/4",
-      "attacks_in_action": 3,
+      "attacks_reaching_action": 3,
+      "attacks_review_only": 1,
+      "attacks_lost": 0,
+      "action_fa_hours": 4,
       "action_fa_events": 4,
+      "review_fa_hours": 30,
       "review_fa_events": 11,
-      "reduction_vs_persist": "+0.0%",
-      "mean_delay_hours": 1.5
+      "mean_delay_hours": 1.67,
+      "scenarios": [
+        {
+          "scenario": 1,
+          "junction": "J280",
+          "start_hour": 48,
+          "end_hour": 72,
+          "status": "Review only",
+          "delay_hours": null
+        },
+        {
+          "scenario": 2,
+          "junction": "J422",
+          "start_hour": 120,
+          "end_hour": 144,
+          "status": "Action",
+          "delay_hours": 2
+        },
+        {
+          "scenario": 3,
+          "junction": "J300",
+          "start_hour": 192,
+          "end_hour": 216,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 4,
+          "junction": "J269",
+          "start_hour": 264,
+          "end_hour": 288,
+          "status": "Action",
+          "delay_hours": 2
+        }
+      ]
     },
     {
       "policy": "Policy 5: Trust + Risk Gate (ATI x TDCRI)",
-      "attacks_preserved": "4/4",
-      "attacks_in_action": 4,
+      "attacks_reaching_action": 4,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 21,
       "action_fa_events": 3,
+      "review_fa_hours": 13,
       "review_fa_events": 5,
-      "reduction_vs_persist": "+25.0%",
-      "mean_delay_hours": 1.5
+      "mean_delay_hours": 1.5,
+      "scenarios": [
+        {
+          "scenario": 1,
+          "junction": "J280",
+          "start_hour": 48,
+          "end_hour": 72,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 2,
+          "junction": "J422",
+          "start_hour": 120,
+          "end_hour": 144,
+          "status": "Action",
+          "delay_hours": 2
+        },
+        {
+          "scenario": 3,
+          "junction": "J300",
+          "start_hour": 192,
+          "end_hour": 216,
+          "status": "Action",
+          "delay_hours": 1
+        },
+        {
+          "scenario": 4,
+          "junction": "J269",
+          "start_hour": 264,
+          "end_hour": 288,
+          "status": "Action",
+          "delay_hours": 2
+        }
+      ]
     }
   ]
 }

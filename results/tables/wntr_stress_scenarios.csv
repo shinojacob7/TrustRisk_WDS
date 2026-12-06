@@ -1,0 +1,21 @@
+policy,scenario,junction,start_hour,end_hour,status,delay_hours,action_fa_hours,action_fa_events
+Policy 1: Raw Detector Threshold,1,J280,48,72,Action,0.0,34,12
+Policy 1: Raw Detector Threshold,2,J422,120,144,Action,0.0,34,12
+Policy 1: Raw Detector Threshold,3,J300,192,216,Action,0.0,34,12
+Policy 1: Raw Detector Threshold,4,J269,264,288,Action,0.0,34,12
+Policy 2: Temporal Persistence Smoothing,1,J280,48,72,Action,1.0,37,4
+Policy 2: Temporal Persistence Smoothing,2,J422,120,144,Action,2.0,37,4
+Policy 2: Temporal Persistence Smoothing,3,J300,192,216,Action,1.0,37,4
+Policy 2: Temporal Persistence Smoothing,4,J269,264,288,Action,2.0,37,4
+Policy 3: Confidence-Only Gating (PCS >= 0.85),1,J280,48,72,Review only,,16,3
+Policy 3: Confidence-Only Gating (PCS >= 0.85),2,J422,120,144,Action,2.0,16,3
+Policy 3: Confidence-Only Gating (PCS >= 0.85),3,J300,192,216,Action,1.0,16,3
+Policy 3: Confidence-Only Gating (PCS >= 0.85),4,J269,264,288,Action,2.0,16,3
+Policy 4: Trust-Gated Triage (Full ATI),1,J280,48,72,Review only,,4,4
+Policy 4: Trust-Gated Triage (Full ATI),2,J422,120,144,Action,2.0,4,4
+Policy 4: Trust-Gated Triage (Full ATI),3,J300,192,216,Action,1.0,4,4
+Policy 4: Trust-Gated Triage (Full ATI),4,J269,264,288,Action,2.0,4,4
+Policy 5: Trust + Risk Gate (ATI x TDCRI),1,J280,48,72,Action,1.0,21,3
+Policy 5: Trust + Risk Gate (ATI x TDCRI),2,J422,120,144,Action,2.0,21,3
+Policy 5: Trust + Risk Gate (ATI x TDCRI),3,J300,192,216,Action,1.0,21,3
+Policy 5: Trust + Risk Gate (ATI x TDCRI),4,J269,264,288,Action,2.0,21,3

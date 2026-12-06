@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "description": "Experimental ACS-enabled Trust Score configuration",
+    "validation_source": "BATADAL Dataset 04, five-fold leave-one-attack-event-out CV",
+    "based_on": "trust_frozen_config.json",
+    "acs_weight": 0.20,
+    "selection_evidence": "5/5 attacks preserved; action false-alarm hours reduced from 4 to 0; mean delay remained 0 hours",
+    "acs_validation_auroc": 0.6401
+  },
+  "trust_weights_4term": {
+    "w_pcs": 0.24,
+    "w_uqs": 0.32,
+    "w_ers": 0.24,
+    "w_acs": 0.20
+  },
+  "ati_bands": {
+    "action_threshold": 0.85,
+    "review_threshold": 0.50,
+    "monitor_threshold": 0.0
+  }
+}

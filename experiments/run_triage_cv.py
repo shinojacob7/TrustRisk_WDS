@@ -276,6 +276,7 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
         "top_10_candidates": sorted_candidates.head(10).to_dict(orient="records"),
         "policy3_results": p3_results,
     }
+    
 
     # 1. JSON
     json_path = RESULTS_V3 / "triage_cv_report.json"
@@ -349,6 +350,17 @@ $$\\text{{Attacks Preserved}} = 5/5 \\implies \\min(\\text{{Action FA Events}}) 
     }
     with open(frozen_cfg_path, "w", encoding="utf-8") as f:
         json.dump(frozen_cfg, f, indent=2)
+    from experiments.task37_artifacts import write_manifest
+
+    write_manifest(
+        "triage_cv",
+        config_files=["trust_frozen_config.json"]
+    )
+
+    write_manifest(
+        "trust_frozen_config",
+        config_files=["trust_frozen_config.json"]
+    )
 
     print(f"\n>> Results saved to:\n   - {json_path}\n   - {csv_path}\n   - {md_path}\n   - {frozen_cfg_path}")
     return frozen_cfg

@@ -1,0 +1,10 @@
+{
+  "run_name": "wntr_stress",
+  "commit_hash": "c0461cf265b7026150bf8e1ce335468a008f5a98",
+  "config_sha256": {
+    "trust_frozen_config.json": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  },
+  "random_seeds": [],
+  "date": "2026-12-06T20:19:03.601266+05:30",
+  "command": "experiments/simulate_wntr_attack_benchmark.py"
+}

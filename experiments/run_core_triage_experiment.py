@@ -393,6 +393,25 @@ def main(argv=None):
     p3_info = policies_summary[2]
     p4_info = policies_summary[3]
     p5_info = policies_summary[4]
+    # Task 3.7: Test-set LaTeX table rows
+    tables_dir = ROOT / "results" / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
+
+    tex_rows = []
+    for pol in policies_summary:
+        tex_rows.append(
+            f"{pol['Policy']} & "
+            f"{pol['attacks_action']} & "
+            f"{pol['attacks_review_only']} & "
+            f"{pol['action_fa_hours']} & "
+            f"{pol['unnecessary_responses']} & "
+            f"{pol['mean_delay_hours']:.2f} \\\\"
+        )
+
+    (tables_dir / "triage_test.tex").write_text(
+        "\n".join(tex_rows) + "\n",
+        encoding="utf-8"
+    )
     p4_ci = p4_info["bootstrap_ci"]
     delay_cost_p3 = float(p3_info["mean_delay_hours"]) - float(p2_info["mean_delay_hours"])
     delay_cost_p5 = float(p5_info["mean_delay_hours"]) - float(p2_info["mean_delay_hours"])
@@ -472,6 +491,12 @@ def main(argv=None):
     out_md_path = RESULTS_DIR / "core_triage_experiment.md"
     out_md_path.write_text(md_content, encoding="utf-8")
     print(f">> Saved core alert triage experiment report to {out_md_path}")
+    from experiments.task37_artifacts import write_manifest
+
+    write_manifest(
+        "triage_test",
+        config_files=["trust_frozen_config.json"]
+    )
     print(md_content)
 
 

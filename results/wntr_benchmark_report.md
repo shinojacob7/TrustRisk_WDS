@@ -1,23 +1,47 @@
-# Second Independent Benchmark: WNTR C-Town Extended-Period Evaluation
+# WNTR C-Town Synthetic Demand-Surge Stress Test
 
-**Dataset**: WNTR-Simulated C-Town 14-Day Network Telemetry (`WNTR_CTOWN_synthetic_attack_dataset.csv`)  
-**Duration**: 336 hours (240 hours normal operational background, 96 hours across 4 cyber-physical attack scenarios).  
-**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence).  
+## Experiment Description
 
----
+**Dataset**: WNTR-simulated C-Town network telemetry  
+**Duration**: 336 hours  
+**Synthetic demand-surge scenarios**: 4  
+**Demand-surge hours**: 96  
+**Normal operating hours**: 240  
 
-## 1. Benchmark Triage Policy Matrix
+**Detector**: Frozen BATADAL-trained detector.  
+**Detector retrained on WNTR data**: No.
 
-| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Policy 1: Raw Detector Threshold** | **4/4** | 4 | **12** | 0 | **0.0%** | 0.00 h |
-| **Policy 2: Temporal Persistence Smoothing** | **4/4** | 4 | **4** | 0 | **+0.0%** | 1.50 h |
-| **Policy 3: Confidence-Only Gating (PCS >= 0.85)** | **4/4** | 3 | **3** | 4 | **+25.0%** | 1.50 h |
-| **Policy 4: Trust-Gated Triage (Full ATI)** | **4/4** | 3 | **4** | 11 | **+0.0%** | 1.50 h |
-| **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **4/4** | 4 | **3** | 5 | **+25.0%** | 1.50 h |
+This experiment evaluates the existing detector and triage policies
+on synthetic demand-surge scenarios generated using the WNTR C-Town
+network. The scenarios are synthetic stress-test inputs and should
+not be interpreted as independently validated cyberattacks.
+
+## 1. Triage Policy Results
+
+| Triage Policy | Action | Review Only | Lost | Action FA Hours | Action FA Events | Review FA Hours | Review FA Events | Mean Delay (h) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Policy 1: Raw Detector Threshold | 4 | 0 | 0 | 34 | 12 | 0 | 0 | 0.0 |
+| Policy 2: Temporal Persistence Smoothing | 4 | 0 | 0 | 37 | 4 | 0 | 0 | 1.5 |
+| Policy 3: Confidence-Only Gating (PCS >= 0.85) | 3 | 1 | 0 | 16 | 3 | 21 | 4 | 1.67 |
+| Policy 4: Trust-Gated Triage (Full ATI) | 3 | 1 | 0 | 4 | 4 | 30 | 11 | 1.67 |
+| Policy 5: Trust + Risk Gate (ATI x TDCRI) | 4 | 0 | 0 | 21 | 3 | 13 | 5 | 1.5 |
 
 
-## 2. Core Validation Takeaways
-1. **Consistency of False-Alarm Routing**: Across 240 hours of normal operational background, the trust-gating policies route ambiguous alerts into the Review Queue, cutting Action-tier false alarms substantially.
-2. **Attack Event Preservation**: 100% of attack events (4 of 4) are preserved across all policies.
-3. **Operational Response Latency**: Immediate action latency remains low across all 4 attack events.
+## 2. Scenario Detection Summary
+
+- **Policy 1: Raw Detector Threshold**: 4 scenarios reached Action, 0 reached Review only, and 0 were not detected.
+- **Policy 2: Temporal Persistence Smoothing**: 4 scenarios reached Action, 0 reached Review only, and 0 were not detected.
+- **Policy 3: Confidence-Only Gating (PCS >= 0.85)**: 3 scenarios reached Action, 1 reached Review only, and 0 were not detected.
+- **Policy 4: Trust-Gated Triage (Full ATI)**: 3 scenarios reached Action, 1 reached Review only, and 0 were not detected.
+- **Policy 5: Trust + Risk Gate (ATI x TDCRI)**: 4 scenarios reached Action, 0 reached Review only, and 0 were not detected.
+
+## 3. Evaluation Notes
+
+- Action indicates that a scenario produced an Action-tier alert.
+- Review only indicates that a scenario produced a Review-tier alert
+  without an Action-tier alert.
+- Lost indicates that neither Action nor Review was triggered.
+- False-alarm hours and events are calculated during normal operating hours.
+- Mean action delay is calculated only for scenarios that reached Action.
+  It is measured in hours from the beginning of each scenario.
+

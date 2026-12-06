@@ -1,0 +1,30 @@
+[
+  {
+    "Signal":"Structural",
+    "Spearman_rho":0.1996232117,
+    "p_value":0.2576792535,
+    "Partial_rho_given_ISS":0.1866814409,
+    "n":34
+  },
+  {
+    "Signal":"Design-rating",
+    "Spearman_rho":0.161853401,
+    "p_value":0.3604495895,
+    "Partial_rho_given_ISS":0.0538082259,
+    "n":34
+  },
+  {
+    "Signal":"ISS",
+    "Spearman_rho":0.6805261768,
+    "p_value":0.0000094938,
+    "Partial_rho_given_ISS":null,
+    "n":34
+  },
+  {
+    "Signal":"Composite",
+    "Spearman_rho":0.5804748283,
+    "p_value":0.0003195459,
+    "Partial_rho_given_ISS":0.2840013493,
+    "n":34
+  }
+]

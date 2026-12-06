@@ -1,0 +1,10 @@
+{
+  "run_name": "signal_auroc",
+  "commit_hash": "c0461cf265b7026150bf8e1ce335468a008f5a98",
+  "config_sha256": {
+    "trust_frozen_config.json": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  },
+  "random_seeds": [],
+  "date": "2026-12-06T21:43:57.398811+05:30",
+  "command": "experiments/run_acs_experiment.py"
+}
