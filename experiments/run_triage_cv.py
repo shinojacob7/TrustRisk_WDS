@@ -116,7 +116,7 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
     print("\n>> Evaluating Policy 3 (Confidence-Only Gating) PCS Cutoffs...")
     p3_cuts = [0.70, 0.75, 0.80, 0.85, 0.90]
     p3_results = []
-    
+
     for p3_c in p3_cuts:
         attacks_in_action = 0
         attacks_in_review_only = 0
@@ -126,11 +126,11 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
         fa_rev_events = 0
         fa_rev_hours = 0
         delays = []
-        
+
         for fd in folds_data:
             act_ev = (fd["al_ev"] == 1) & (fd["pcs_ev"] >= p3_c)
             rev_ev = (fd["al_ev"] == 1) & (fd["pcs_ev"] < p3_c)
-            
+
             if act_ev.any():
                 attacks_in_action += 1
                 delays.append(int(np.argmax(act_ev)))
@@ -143,7 +143,7 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
 
             act_nb = (fd["al_nb"] == 1) & (fd["pcs_nb"] >= p3_c)
             rev_nb = (fd["al_nb"] == 1) & (fd["pcs_nb"] < p3_c)
-            
+
             fa_act_events += len(runs(act_nb))
             fa_act_hours += int(act_nb.sum())
             fa_rev_events += len(runs(rev_nb))
@@ -161,7 +161,7 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
             "review_fa_events": fa_rev_events,
             "mean_delay_hours": round(float(np.mean(delays)), 2),
         })
-        
+
     df_p3 = pd.DataFrame(p3_results)
     print(df_p3.to_string(index=False))
 
@@ -197,12 +197,12 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
                 fa_rev_events = 0
                 fa_rev_hours = 0
                 delays = []
-                
+
                 for fd in folds_data:
                     ts_ev = wp * fd["pcs_ev"] + wu * (1.0 - fd["uqs_ev"]) + we * fd["ers_ev"]
                     act_ev = (fd["al_ev"] == 1) & (ts_ev >= c)
                     rev_ev = (fd["al_ev"] == 1) & (ts_ev >= 0.50) & (ts_ev < c)
-                    
+
                     if act_ev.any():
                         attacks_in_action += 1
                         delays.append(int(np.argmax(act_ev)))
@@ -216,7 +216,7 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
                     ts_nb = wp * fd["pcs_nb"] + wu * (1.0 - fd["uqs_nb"]) + we * fd["ers_nb"]
                     act_nb = (fd["al_nb"] == 1) & (ts_nb >= c)
                     rev_nb = (fd["al_nb"] == 1) & (ts_nb >= 0.50) & (ts_nb < c)
-                    
+
                     fa_act_events += len(runs(act_nb))
                     fa_act_hours += int(act_nb.sum())
                     fa_rev_events += len(runs(rev_nb))
@@ -288,12 +288,12 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
 
     with open(RESULTS_V3 / "triage_cv_report.json", "w", encoding="utf-8") as f:
         json.dump(report_dict, f, indent=2)
-    
+
     df_grid.to_csv(RESULTS_V3 / "triage_cv_report.csv", index=False)
 
     md_text = f"""# Dataset 04 Triage Cross-Validation Report (Task 3.1 & 3.2)
 
-**Protocol**: Leave-One-Attack-Event-Out cross-validation across all 5 labelled attack events on Dataset 04.  
+**Protocol**: Leave-One-Attack-Event-Out cross-validation across all 5 labelled attack events on Dataset 04.
 **Search Objective**: Pre-committed objective rule:
 $$\\text{{Attacks in Action}} = 5/5 \\implies \\min(\\text{{Action FA Hours}}) \\implies \\min(\\text{{Mean Alert Delay}})$$
 
@@ -346,7 +346,7 @@ $$\\text{{Attacks in Action}} = 5/5 \\implies \\min(\\text{{Action FA Hours}}) \
         seeds={"cv_seed": 42},
         command="python experiments/run_triage_cv.py"
     )
-    
+
     print(f"\n>> Results saved to:\n   - results/v3/triage_cv_report.json\n   - results/tables/triage_cv.csv\n   - results/manifests/triage_cv.json\n   - trust_frozen_config.json")
 
 if __name__ == "__main__":

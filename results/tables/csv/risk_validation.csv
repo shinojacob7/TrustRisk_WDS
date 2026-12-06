@@ -1,0 +1,6 @@
+﻿Association,n,Spearman rho,p-value,Interpretation
+ISS vs Affected Nodes,34,0.6805261767949788,9.49381292238002e-06,Hydraulic impact association
+Base Risk vs Affected Nodes,34,0.5804748282649024,0.0003195459366932485,Not independent: ISS contributes to Base Risk
+Base Risk residual vs Affected Nodes,34,-0.06322985100706968,0.7223982406466611,Residual association after linear adjustment for ISS; not partial Spearman
+Structural Criticality vs ISS,34,0.09321140633621304,0.6000521963187861,Association with simulated hydraulic impact
+MDCI vs ISS,34,0.12998119187318072,0.46375249952446257,Association with simulated hydraulic impact

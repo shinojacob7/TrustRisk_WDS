@@ -8,6 +8,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import platform
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,7 +124,19 @@ def get_git_commit_hash() -> str:
         return res.stdout.strip()
     except Exception:
         return "UNKNOWN_COMMIT"
-
+def get_git_worktree_status() -> str:
+    """Returns whether the Git working tree has uncommitted changes."""
+    try:
+        res = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        return "clean" if not res.stdout.strip() else "dirty"
+    except Exception:
+        return "unknown"
 
 def generate_run_manifest(output_path: Path = None) -> dict:
     """Generates results/run_manifest.json with hashes, package versions, and environment metadata."""
@@ -151,10 +164,22 @@ def generate_run_manifest(output_path: Path = None) -> dict:
                     "sha256": compute_sha256(fp),
                     "size_bytes": fp.stat().st_size
                 }
+    frozen_config_path = ROOT / "trust_frozen_config.json"
+    frozen_config_hash = (
+        compute_sha256(frozen_config_path)
+        if frozen_config_path.exists()
+        else None
+    )
 
     manifest = {
         "manifest_version": "1.0",
         "git_commit": get_git_commit_hash(),
+                        "git_worktree_status": get_git_worktree_status(),
+        "environment": {
+            "python_version": sys.version.split()[0],
+            "platform": platform.platform()
+        },
+        "frozen_trust_config_sha256": frozen_config_hash,
         "config_sha256": cfg["_config_sha256"],
         "config_path": "config/trustrisk.yaml",
         "seeds": cfg["seeds"],

@@ -277,9 +277,9 @@ def evaluate_triage_on_wntr_benchmark():
 
     md_summary = f"""# Second Independent Benchmark: WNTR C-Town Extended-Period Evaluation
 
-**Dataset**: WNTR-Simulated C-Town 14-Day Network Telemetry (`WNTR_CTOWN_synthetic_attack_dataset.csv`)  
-**Duration**: 336 hours (240 hours normal operational background, 96 hours across 4 cyber-physical attack scenarios).  
-**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence).  
+**Dataset**: WNTR-Simulated C-Town 14-Day Network Telemetry (`WNTR_CTOWN_synthetic_attack_dataset.csv`)
+**Duration**: 336 hours (240 hours normal operational background, 96 hours across 4 cyber-physical attack scenarios).
+**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence).
 
 ---
 
@@ -299,9 +299,9 @@ def evaluate_triage_on_wntr_benchmark():
     # Task 3.7: Generate CSV, LaTeX, and Manifest
     # =========================================================================
     df_wntr = pd.DataFrame(results)
-    
+
     export_cols = ["policy", "attacks_in_action", "action_fa_hours", "action_fa_events", "review_fa_events", "mean_delay_hours"]
-            
+
     df_export = df_wntr[export_cols].rename(columns={
         "policy": "Policy",
         "attacks_in_action": "Attacks_In_Action",
@@ -310,7 +310,7 @@ def evaluate_triage_on_wntr_benchmark():
         "review_fa_events": "Review_FA_Events",
         "mean_delay_hours": "Mean_Delay_h"
     })
-    
+
     write_table("wntr_stress", df_export)
     write_manifest(
         "wntr_stress",

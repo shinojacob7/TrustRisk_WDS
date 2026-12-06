@@ -47,20 +47,20 @@ def runs(mask):
 def evaluate_policy_point_estimates(action_mask, review_mask, y_true, attack_events, normal_segments, total_weeks=12.43):
     """Evaluates triage policy point estimates on the test timeline."""
     n_attacks = len(attack_events)
-    
+
     # 1. Attack preservation and delay
     attacks_action = 0
     attacks_review_only = 0
     attacks_lost = 0
     delays = []
-    
+
     for s, e in attack_events:
         act_seg = action_mask[s : e + 1]
         rev_seg = review_mask[s : e + 1]
-        
+
         has_act = bool(act_seg.any())
         has_rev = bool(rev_seg.any())
-        
+
         if has_act:
             attacks_action += 1
             delays.append(int(np.argmax(act_seg)))
@@ -70,22 +70,22 @@ def evaluate_policy_point_estimates(action_mask, review_mask, y_true, attack_eve
         else:
             attacks_lost += 1
             delays.append(int(e - s + 1))
-            
+
     attacks_preserved = attacks_action + attacks_review_only
     mean_delay = float(np.mean(delays)) if delays else 0.0
     median_delay = float(np.median(delays)) if delays else 0.0
-    
+
     # 2. False alarms on normal periods
     normal_mask = (y_true == 0)
     fa_action_hours = int((action_mask & normal_mask).sum())
     fa_action_events = len(runs(action_mask & normal_mask))
     fa_action_rate_per_week = fa_action_events / total_weeks
-    
+
     fa_review_hours = int((review_mask & normal_mask).sum())
     fa_review_events = len(runs(review_mask & normal_mask))
     fa_review_rate_per_week = fa_review_events / total_weeks
     review_workload_hours_per_week = fa_review_hours / total_weeks
-    
+
     return {
         "attacks_preserved": f"{attacks_preserved}/{n_attacks}",
         "attacks_preserved_count": attacks_preserved,
@@ -109,7 +109,7 @@ def compute_event_bootstrap_ci(action_mask, review_mask, y_true, attack_events, 
     rng = np.random.default_rng(seed)
     n_att = len(attack_events)
     n_norm = len(normal_segments)
-    
+
     boot_unnec = []
     boot_pres = []
     boot_act_att = []
@@ -121,7 +121,7 @@ def compute_event_bootstrap_ci(action_mask, review_mask, y_true, attack_events, 
     for _ in range(B):
         att_idx = rng.choice(n_att, size=n_att, replace=True)
         norm_idx = rng.choice(n_norm, size=n_norm, replace=True)
-        
+
         # Evaluate sampled attack events
         delays = []
         pres = 0
@@ -143,7 +143,7 @@ def compute_event_bootstrap_ci(action_mask, review_mask, y_true, attack_events, 
             else:
                 lost_att += 1
                 delays.append(int(e - s + 1))
-                
+
         # Evaluate sampled normal intervals
         unnec = 0
         rev_fa = 0
@@ -153,7 +153,7 @@ def compute_event_bootstrap_ci(action_mask, review_mask, y_true, attack_events, 
             r_seg = review_mask[s : e + 1]
             unnec += len(runs(a_seg))
             rev_fa += len(runs(r_seg))
-            
+
         boot_unnec.append(unnec)
         boot_pres.append(pres / n_att)
         boot_act_att.append(act_att / n_att)
@@ -222,14 +222,14 @@ def main(argv=None):
     fast_path_ts = float(p5_cfg.get("fast_path_ts", 0.75))
     fast_path_r_phys = float(p5_cfg.get("fast_path_r_phys", 0.55))
     review_ts = float(frozen_cfg.get("ati_bands", {}).get("review_threshold", p5_cfg.get("review_ts", 0.50)))
-    
+
     # Task 3.1: Policy 4 Action Cutoff & Policy 3 PCS Cutoff from validation
     p4_action_cutoff = float(frozen_cfg.get("ati_bands", {}).get("action_threshold", 0.85))
     policy3_pcs_cutoff = float(frozen_cfg.get("policy_cutoffs", {}).get("policy3_pcs_cutoff", 0.85))
 
     df = pd.read_csv(PIPE_PATH)
     y = df["y_true"].values
-    
+
     # Base detector & trust outputs
     alarm_raw = df["alarm_raw"].values
     alarm_per = df["alarm_persist"].values
@@ -256,19 +256,19 @@ def main(argv=None):
     # Policy 1: Raw Detector Threshold
     p1_act = (alarm_raw == 1)
     p1_rev = np.zeros(len(y), bool)
-    
+
     # Policy 2: Temporal Persistence Smoothing (3-of-6)
     p2_act = (alarm_per == 1)
     p2_rev = np.zeros(len(y), bool)
-    
+
     # Policy 3: Confidence-Only Gating (PCS) (Cutoff from validation)
     p3_act = (alarm_per == 1) & (pcs >= policy3_pcs_cutoff)
     p3_rev = (alarm_per == 1) & (pcs < policy3_pcs_cutoff)
-    
+
     # Policy 4: Full ATI Gate (Calibrated Trust Score) (Action cutoff from validation)
     p4_act = (alarm_per == 1) & (ts_canon >= p4_action_cutoff)
     p4_rev = (alarm_per == 1) & (ts_canon >= review_ts) & (ts_canon < p4_action_cutoff)
-    
+
     # Policy 5: Trust + Physical Risk Gate (Thresholds from config / DS04 validation)
     p5_act = (alarm_per == 1) & (
         ((ts_canon >= std_action_ts) & (r_phys >= std_action_r_phys)) |
@@ -291,11 +291,11 @@ def main(argv=None):
     for name, act, rev in policies:
         pt = evaluate_policy_point_estimates(act, rev, y, attack_events, normal_segments)
         ci_dict = compute_event_bootstrap_ci(act, rev, y, attack_events, normal_segments, B=2000, seed=42)
-        
+
         u = pt["unnecessary_responses"]
         pt["reduction_vs_raw"] = round(100.0 * (raw_unnec - u) / raw_unnec, 1) if raw_unnec > 0 else 0.0
         pt["reduction_vs_persist"] = round(100.0 * (base_unnec - u) / base_unnec, 1) if base_unnec > 0 else 0.0
-        
+
         # Combine point estimate and event-level bootstrap CIs
         policy_rec = {
             "Policy": name,
@@ -403,8 +403,8 @@ def main(argv=None):
 
     md_content = f"""# Core Experiment: Trust-Gated Alert Triage Results (Phase 5 & D3)
 
-**Dataset**: Official BATADAL Test Set (2,089 hours, 7 ground-truth attacks)  
-**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence)  
+**Dataset**: Official BATADAL Test Set (2,089 hours, 7 ground-truth attacks)
+**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence)
 **Evaluation Scope**: 5 Controlled Alert Triage Policies evaluated on identical detection scores with event-level bootstrap uncertainty ($B=2,000$ draws).
 
 ---
@@ -425,7 +425,7 @@ def main(argv=None):
         ci_d = pol["bootstrap_ci"]["mean_delay_hours_95ci"]
         p2_hours = p2_info['action_fa_hours']
         red_hours = 100.0 if p2_hours == 0 else ((p2_hours - pol['action_fa_hours']) / p2_hours) * 100.0
-        
+
         md_content += (
             f"| **{pol['Policy']}** | **{pol['attacks_preserved']}** | {pol['attacks_action']} | "
             f"{pol['attacks_lost']} | **{pol['action_fa_hours']}** | **{pol['unnecessary_responses']}** [{ci_u[0]}, {ci_u[1]}] | "
@@ -436,10 +436,10 @@ def main(argv=None):
 ---
 
 ## 2. Core Empirical Contribution Statement
-> **Empirical Paper Headline Claim**:  
+> **Empirical Paper Headline Claim**:
 > *"A calibrated two-tier gate on the residual score reduces false-alarm HOURS reaching immediate action from {p2_info['action_fa_hours']} h under baseline persistence to {p3_info['action_fa_hours']} h under Policy 3 (a {((p2_info['action_fa_hours'] - p3_info['action_fa_hours'])/p2_info['action_fa_hours']*100 if p2_info['action_fa_hours'] > 0 else 0):.0f}% reduction), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3_info['mean_delay_hours']:.2f} h under Policy 3, {p4_info['mean_delay_hours']:.2f} h under Policy 4, {p5_info['mean_delay_hours']:.2f} h under Policy 5 vs. {p2_info['mean_delay_hours']:.2f} h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
 
-> **Sample Size Context & Validation Cross-Evidence**:  
+> **Sample Size Context & Validation Cross-Evidence**:
 > The baseline persistence policy produces exactly $N={p2_info['action_fa_hours']}$ false-alarm HOURS outside attack windows on the official test set, which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation shows Action FA hours under Persistence vs. Policy 4 vs. Policy 3.
 
 ---
@@ -484,14 +484,14 @@ def main(argv=None):
     # Task 3.7: Generate CSV, LaTeX, and Manifest
     # =========================================================================
     df_policies = pd.DataFrame(policies_summary)
-    
+
     # Select the exact columns requested by Task 3.1
     export_cols = ["Policy", "attacks_action", "attacks_review_only", "attacks_lost", "action_fa_hours", "unnecessary_responses", "mean_delay_hours"]
-    
+
     for c in export_cols:
         if c not in df_policies.columns:
             df_policies[c] = 0
-            
+
     df_export = df_policies[export_cols].rename(columns={
         "attacks_action": "Attacks_In_Action",
         "attacks_review_only": "Attacks_In_Review_Only",
@@ -500,7 +500,7 @@ def main(argv=None):
         "unnecessary_responses": "Action_FA_Events",
         "mean_delay_hours": "Mean_Delay_h"
     })
-    
+
     write_table("triage_test", df_export)
     write_manifest(
         "triage_test",

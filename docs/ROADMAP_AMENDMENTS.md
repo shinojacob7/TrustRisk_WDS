@@ -49,7 +49,7 @@ Per Section 3 of the Master Prompt, all ten proposal modules are accounted for b
 | 5 | **ARS** | Asset Resilience Score | Redundancy, Recovery Time, Alternative Paths, Operational Flexibility | **Fully Implemented** | `risk/asset_resilience.py` |
 | 6 | **PCS** | Prediction Confidence Score | Platt / Temperature calibration fitted strictly on validation out-of-fold data | **Fully Implemented** | `models/trust/unified_trust_engine.py` |
 | 7 | **UQS** | Uncertainty Quantification Score | Dual Epistemic (Moving-Block Ensemble) + Aleatoric (Sensor Residual Noise) | **Formally Amended** (See §1) | `models/trust/unified_trust_engine.py` |
-| 8 | **ERS** | Explanation Reliability Score | Exact Linear SHAP Attribution Stability over observed sensors | **Fully Implemented** | `models/trust/explanation_reliability.py` |
+| 8 | **ERS** | Explanation Reliability Score | Attribution-ranking stability under Gaussian input perturbations (SHAP LinearExplainer attempt with Ridge fallback) | **Fully Implemented** | `models/trust/explanation_reliability.py` |
 | 9 | **TS / ATI** | Unified Trust Score & Action Triage Index | Canonical 4-term formula ($w_1..w_4$) with causal Historical Reliability (HRS) | **Fully Implemented** | `models/trust/unified_trust_engine.py` |
 | 10 | **TPPI** | Target Protection Priority Index | 0/1 Integer Knapsack formulated in Pyomo and solved via HiGHS | **Fully Implemented** | `risk/tppi.py` |
 

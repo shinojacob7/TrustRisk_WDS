@@ -19,7 +19,7 @@ def write_table(name, df):
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = TABLES_DIR / f"{name}.csv"
     df.to_csv(csv_path, index=False)
-    
+
     tex_path = TABLES_DIR / f"{name}.tex"
     with open(tex_path, "w") as f:
         f.write("% " + " & ".join(df.columns) + " \\\\\n")
@@ -34,7 +34,7 @@ def write_manifest(run_name, config_paths, seeds, command):
         p_path = ROOT / p
         if p_path.exists():
             checksums[str(p)] = hashlib.sha256(p_path.read_bytes()).hexdigest()[:16]
-            
+
     manifest = {
         "run_name": run_name,
         "commit": get_commit_hash(),

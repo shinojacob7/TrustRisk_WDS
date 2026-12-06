@@ -1,9 +1,8 @@
 # TrustRisk-WDS: Claims-to-Evidence Traceability Matrix
 
-This document provides a strict, verifiable mapping from every quantitative claim made in [`README.md`](../README.md) and [`docs/MANUSCRIPT_REVISION.md`](MANUSCRIPT_REVISION.md) to its code-generated JSON/CSV artifact and enforcing test in the test suite.
+This document maps selected quantitative claims in [`README.md`](../README.md) and [`docs/MANUSCRIPT_REVISION.md`](MANUSCRIPT_REVISION.md) to their supporting pipeline artifacts and corresponding automated tests. The matrix records the source artifact, relevant JSON/CSV key or calculation, and test name for each listed claim.
 
-In accordance with Rule 1 of the Project Specification (*No Fabrication*), zero numbers are typed by hand. Every claim is verified by [`tests/test_claims_evidence.py`](../tests/test_claims_evidence.py), and a test failure occurs if any claim disagrees with its pipeline source file.
-
+The test suite checks the listed claims against their recorded artifacts or independently recalculates selected statistics. Coverage is limited to the claims explicitly listed in this matrix; passing tests do not establish that every quantitative statement in the project documentation is automatically verified. Values and conclusions should be interpreted within the evaluation settings and limitations documented by the project.
 ---
 
 ## Traceability Matrix
@@ -55,7 +54,9 @@ In accordance with Rule 1 of the Project Specification (*No Fabrication*), zero 
 | **CLM-43** | LightGBM Test Pointwise F1 | `0.7116` | `results/baseline_comparison.json` | `LightGBM_Tabular_Residual.pointwise_f1` | `test_clm_43_lightgbm_f1` |
 | **CLM-44** | LightGBM Test Point-Adjusted F1 | `0.9951` | `results/baseline_comparison.json` | `LightGBM_Tabular_Residual.pa_f1` | `test_clm_44_lightgbm_pa_f1` |
 | **CLM-45** | TPPI Municipal Hardening Budget | `$50k default, $500k extended` | `config/trustrisk.yaml`, `results/risk_assets_report.csv` | `risk.tppi.budget_k` | `test_clm_45_tppi_budget_and_assets` |
-
+| **CLM-46** | WNTR Synthetic Benchmark Duration and Scenario Counts | `336 h; 240 normal h; 96 attack h; 4 events` | `results/wntr_benchmark_report.json` | `duration_hours`, `normal_hours`, `attack_hours`, `attack_events` | `test_clm_46_wntr_benchmark_summary` |
+| **CLM-47** | WNTR Action False-Alarm Events and Attack Preservation | `P2: 4; P3: 3; P4: 4; P5: 3; all policies preserve 4/4` | `results/wntr_benchmark_report.json` | `policies[1..4].action_fa_events`; `policies[*].attacks_preserved` | `test_clm_47_wntr_policy_false_alarm_routing` |
+| **CLM-48** | Risk Validation Correlations on 34 Converged Assets | `ISS: ρ=0.6805; Base Risk: ρ=0.5805; Structural: ρ=0.0932; MDCI: ρ=0.1300; adjusted Base Risk residual: ρ=-0.0632` | `results/risk_assets_report.csv` | Spearman correlations calculated from complete converged rows; Base Risk residuals after linear adjustment for ISS | `test_clm_48_risk_validation_correlations` |
 ---
 
 ## Verification Command
