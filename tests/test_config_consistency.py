@@ -96,8 +96,7 @@ def test_derived_views_match_master_config():
 def test_run_manifest_consistency():
     """Verifies results/run_manifest.json contains accurate commit, config hash, and raw data hashes."""
     manifest_path = ROOT / "results" / "run_manifest.json"
-    if not manifest_path.exists():
-        generate_run_manifest(manifest_path)
+    generate_run_manifest(manifest_path)
     assert manifest_path.exists(), "results/run_manifest.json must exist"
 
     with open(manifest_path, "r", encoding="utf-8") as f:
@@ -108,8 +107,11 @@ def test_run_manifest_consistency():
     assert "data_hashes" in mf
     assert "package_versions" in mf
     assert "detector_checkpoint_sha256" in mf
-
-
+    assert mf["git_worktree_status"] in {"clean", "dirty", "unknown"}
+    assert "python_version" in mf["environment"]
+    assert "platform" in mf["environment"]
+    assert mf["frozen_trust_config_sha256"] is not None
+    assert len(mf["frozen_trust_config_sha256"]) == 64
 def test_reports_contain_config_hash():
     """Verifies all JSON reports include config_sha256 matching authoritative config."""
     cfg_hash = get_config_hash()

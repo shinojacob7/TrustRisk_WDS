@@ -1,6 +1,7 @@
 """Generates docs/MANUSCRIPT_REVISION.md dynamically from pipeline JSON/CSV artifacts and config."""
 from pathlib import Path
 import json
+import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 import sys
@@ -64,14 +65,61 @@ p2 = triage_exp["headline_policies"][1]
 p3 = triage_exp["headline_policies"][2]
 p4 = triage_exp["headline_policies"][3]
 p5 = triage_exp["headline_policies"][4]
+# Risk correlations: converged assets with complete observations only
+risk_columns = [
+    "ISS",
+    "Structural_Criticality",
+    "Base_Risk",
+    "MDCI",
+    "Affected_Nodes"
+]
 
-# Risk correlations
-valid_risk = df_risk.dropna(subset=["ISS", "Structural_Criticality", "Base_Risk", "MDCI", "Affected_Nodes"])
-rho_struct, p_struct = spearmanr(valid_risk["Structural_Criticality"], valid_risk["ISS"])
-rho_mdci, p_mdci = spearmanr(valid_risk["MDCI"], valid_risk["ISS"])
-rho_base, p_base = spearmanr(valid_risk["Base_Risk"], valid_risk["ISS"])
-rho_spatial, p_spatial = spearmanr(valid_risk["Base_Risk"], valid_risk["Affected_Nodes"])
+if "Converged" not in df_risk.columns:
+    raise ValueError("Converged column is required for risk validation.")
 
+valid_risk = df_risk.loc[
+    df_risk["Converged"].eq(True)
+].dropna(subset=risk_columns).copy()
+
+if len(valid_risk) < 3:
+    raise ValueError(
+        f"At least 3 converged assets are required; found {len(valid_risk)}."
+    )
+
+n_valid_risk = len(valid_risk)
+
+rho_struct, p_struct = spearmanr(
+    valid_risk["Structural_Criticality"], valid_risk["ISS"]
+)
+rho_mdci, p_mdci = spearmanr(
+    valid_risk["MDCI"], valid_risk["ISS"]
+)
+rho_base, p_base = spearmanr(
+    valid_risk["Base_Risk"], valid_risk["ISS"]
+)
+rho_spatial, p_spatial = spearmanr(
+    valid_risk["Base_Risk"], valid_risk["Affected_Nodes"]
+)
+
+# Residual association after linear adjustment of Base Risk for ISS
+slope, intercept = np.polyfit(
+    valid_risk["ISS"].to_numpy(),
+    valid_risk["Base_Risk"].to_numpy(),
+    1
+)
+
+risk_residuals = (
+    valid_risk["Base_Risk"].to_numpy()
+    - (
+        slope * valid_risk["ISS"].to_numpy()
+        + intercept
+    )
+)
+
+rho_residual, p_residual = spearmanr(
+    risk_residuals,
+    valid_risk["Affected_Nodes"]
+)
 # Sensitivity over 1,000 trials
 tdcri_calc = TDCRICalculator(cfg)
 tau_mean, tau_min, sens_details = tdcri_calc.test_ranking_sensitivity_kendall(df_risk, n_trials=1000)
@@ -90,7 +138,8 @@ lines.append("---\n")
 
 lines.append("## Abstract\n")
 lines.append("Industrial Control Systems (ICS) and municipal Water Distribution Systems (WDS) face sophisticated cyber-physical attacks designed to manipulate hydraulic actuators, deplete storage tanks, and contaminate supply lines. While state-of-the-art anomaly detectors achieve high detection recall, their real-world operational adoption is severely bottlenecked by **alert fatigue**: even a modest false-alarm rate translates into frequent, disruptive actuator shutdowns and unnecessary emergency field dispatches. Furthermore, conventional alert systems treat every anomaly uniformly, ignoring the underlying physical consequence and hydraulic criticality of affected assets.\n")
-lines.append(f"In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector ($F_1 = 0.2282$ vs. $0.8368$ pointwise). Accordingly, the primary scientific contribution of TrustRisk-WDS is not the anomaly detector itself, but rather the orthogonal **Trust-Gated Alert Triage Layer** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization Layer**. Our triage engine evaluates every raw anomaly through orthogonal trust dimensions: calibrated attack probability via Platt scaling ($PCS$), ensemble epistemic uncertainty quantification ($UQS$), explanation reliability ($ERS$) via exact Linear SHAP background stability, and causal historical reliability ($HRS$). Concurrently, we introduce a hydraulic consequence layer driven by extended-period simulation in WNTR (EPANET), demonstrating that pure topological graph centrality fails to predict physical damage ($\\rho = {rho_struct:.4f}, p = {p_struct:.3f}$), whereas our non-circular Cyber-Physical Base Risk strongly correlates with independent customer service disruption ($\\rho = +{rho_spatial:.4f}, p = {p_spatial:.2e}$ vs. Affected Nodes; composite $\\rho = +{rho_base:.4f}, p = {p_base:.2e}$ vs. ISS).\n")
+lines.append(f"In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector ($F_1 = 0.2282$ vs. $0.8368$ pointwise). Accordingly, the primary scientific contribution of TrustRisk-WDS is not the anomaly detector itself, but rather the orthogonal **Trust-Gated Alert Triage Layer** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization Layer**. Our triage engine evaluates every raw anomaly through orthogonal trust dimensions: calibrated attack probability via Platt scaling ($PCS$), ensemble epistemic uncertainty quantification ($UQS$), explanation reliability ($ERS$) via perturbation-based sensor attribution-ranking stability, and causal historical reliability ($HRS$). Concurrently, we introduce a hydraulic consequence layer driven by extended-period simulation in WNTR (EPANET). In the evaluated sample of {n_valid_risk} converged assets, neither Structural Criticality nor MDCI showed a statistically significant monotonic association with ISS (Structural Criticality: $\\rho = {rho_struct:.4f}, p = {p_struct:.3f}$; MDCI: $\\rho = {rho_mdci:.4f}, p = {p_mdci:.3f}$). Base Risk showed a raw association with Affected Nodes ($\\rho = +{rho_spatial:.4f}, p = {p_spatial:.2e}$), but this is not independent validation because ISS contributes to Base Risk and both measures originate from the same hydraulic outage simulation. After linear adjustment of Base Risk for ISS, the residual association with Affected Nodes was not statistically significant ($\\rho = {rho_residual:+.4f}, p = {p_residual:.3f}$). The association between Base Risk and ISS ($\\rho = +{rho_base:.4f}, p = {p_base:.2e}$) represents composite alignment, not independent validation.\\n")
+
 lines.append(f"On the official, quarantined BATADAL test benchmark ({ds_test['Total Hours (Rows)']:,} hours, {ds_test['Attack Events']} cyber-physical attacks), evaluated under frozen detector hyperparameters:\n")
 lines.append(f"1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all {p2['unnecessary_responses']} false-alarm events on the BATADAL test set ({p2['unnecessary_responses']} of {p2['unnecessary_responses']} baseline persistence false alarms, {p1['unnecessary_responses']} of {p1['unnecessary_responses']} raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3['mean_delay_hours']:.2f} h under Policy 3, {p4['mean_delay_hours']:.2f} h under Policy 4, {p5['mean_delay_hours']:.2f} h under Policy 5 vs. {p2['mean_delay_hours']:.2f} h under baseline persistence). Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below review threshold. In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone.")
 lines.append(f"2. **Zero Attack Loss Across Queues**: All **7 of 7 ground-truth cyber-physical attacks (100.0% event preservation)** are preserved across the triage queues under all trust policies (95% event bootstrap CI: [100.0%, 100.0%]). Under Policy 3 (confidence-only gating), all 7 attacks reach immediate action (mean delay {p3['mean_delay_hours']:.2f} h); under Policy 5 (trust coupled with physical risk gating), high-consequence attacks route immediately to action with a mean response delay of **{p5['mean_delay_hours']:.2f} hours** (95% CI: [{p5['bootstrap_ci']['mean_delay_hours_95ci'][0]:.2f}, {p5['bootstrap_ci']['mean_delay_hours_95ci'][1]:.2f}] h).")
@@ -154,7 +203,7 @@ lines.append("### Component Formulations:\n")
 lines.append(f"1. **Prediction Confidence Score ($\\text{{PCS}}_t$)**: Platt scaling calibrator fitted strictly on validation scores (`BATADAL_dataset04.csv`), mapping detector anomaly scores to calibrated attack probabilities:\n")
 lines.append(f"   $$\\text{{PCS}}_t = \\frac{{1}}{{1 + \\exp(-({cal_rep['platt_scale']:.4f} \\cdot s_t + {cal_rep['platt_bias']:.4f}))}}$$\n")
 lines.append("2. **Uncertainty Quantification Score ($\\text{UQS}_t$)**: Moving-block bootstrap ensemble variance across 10 temporal blocks (24-hour block size, preserving consecutive $(x_t, x_{t+1})$ transitions) combined with heteroscedastic sensor residual noise.\n")
-lines.append("3. **Explanation Reliability Score ($\\text{ERS}_t$)**: Exact Linear SHAP attribution stability computed via `shap.LinearExplainer` across 5 background resamples on monitored physical sensors, evaluating top-3 sensor ranking stability.\n")
+lines.append("3. **Explanation Reliability Score ($\\text{ERS}_t$)**: ERS evaluates top-3 sensor attribution-ranking stability under Gaussian input perturbations using mean top-k Jaccard overlap and mean Spearman rank correlation. The estimator attempts `shap.LinearExplainer` and falls back to the corresponding Ridge model if initialization fails. The background sample is initialized once per estimator and is not resampled for each perturbation draw. The explainer types used in archived experiment runs were not recorded.\n")
 lines.append(f"4. **Historical Reliability Score ($\\text{{HRS}}_t$)**: Causal rolling precision of past alerts evaluated over a {cfg['trust']['hrs']['rolling_window_hours']}-hour window without lookahead leakage.\n")
 lines.append("### Table 3: Calibration & Trust Metrics Validation\n*(Generated by `experiments/build_manuscript_tables.py` from `results/trust_calibration.json`)*\n")
 lines.append(tables["table3_trust_calibration"])
@@ -181,9 +230,15 @@ lines.append("### Table 4: Top-10 Critical Cyber-Physical Assets (Canonical TDCR
 lines.append(tables["table4_risk_assets"])
 
 lines.append(f"\n### Statistical Validation of Risk Grounding\n")
-lines.append(f"- **Negative Finding: Inadequacy of Pure Structural Centrality**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Structural Centrality}}, \\text{{ISS}}) = {rho_struct:.4f} \\quad (p = {p_struct:.3f})$$\n  Demonstrates that pure graph topological betweenness and closeness fail to predict physical hydraulic consequence, because major transmission corridors traverse low-demand paths despite immense downstream hydraulic impact.")
-lines.append(f"- **Non-Circular Multi-Dimensional Criticality (MDCI) Validation**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Non-Circular MDCI}}, \\text{{ISS}}) = \\mathbf{{{rho_mdci:+.4f}}} \\quad (p = {p_mdci:.4f})$$\n  Evaluated purely from intrinsic engineering design ratings (tank storage capacity, pump power, valve diameter, junction base demand) with zero simulation inputs.")
-lines.append(f"- **Non-Circular Risk Validation Against Independent Spatial Customer Footprint**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Base Risk}}, \\text{{Customer Impact Footprint (Affected Nodes)}}) = \\mathbf{{{rho_spatial:+.4f}}} \\quad (p = {p_spatial:.2e})$$\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Base Risk}}, \\text{{ISS}}) = \\mathbf{{{rho_base:+.4f}}} \\quad (p = {p_base:.2e})$$\n  Statistically confirms that physics-grounded consequence modeling strongly aligns with independent customer service disruption footprints without circularity (`Affected Nodes` is an unweighted post-simulation physical consequence measure entirely absent from the Base Risk formula).")
+lines.append(f"- **Structural Criticality vs. Hydraulic Impact (ISS)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_struct:+.4f} \\quad (p = {p_struct:.4f})$$\n  No statistically significant monotonic association was observed between Structural Criticality and ISS in the evaluated sample of {n_valid_risk} converged assets.")
+
+lines.append(f"- **Multi-Dimensional Criticality (MDCI) vs. Hydraulic Impact (ISS)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_mdci:+.4f} \\quad (p = {p_mdci:.4f})$$\n  No statistically significant monotonic association was observed. This result does not establish independent predictive validity for MDCI.")
+
+lines.append(f"- **Raw Base Risk vs. Affected Nodes Association**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_spatial:+.4f} \\quad (p = {p_spatial:.2e})$$\n  A statistically significant raw association was observed. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.")
+
+lines.append(f"- **Residual Association After Linear Adjustment for ISS**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_residual:+.4f} \\quad (p = {p_residual:.4f})$$\n  This is the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This residual-based analysis is not a formal partial Spearman correlation.")
+
+lines.append(f"- **Base Risk vs. ISS (Composite Alignment)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_base:+.4f} \\quad (p = {p_base:.2e})$$\n  This measures alignment between Base Risk and ISS, which contributes to the composite risk formulation; it is not independent validation.")
 lines.append(f"- **Weight Perturbation Sensitivity (1,000 Draws)**: Under 1,000 uniform random weight perturbations ($\\pm 20\\%$ renormalised across all dimensions) over all 35 assets, ranking stability yields mean Kendall's $\\tau = \\mathbf{{{tau_mean:.4f}}}$ (std: {sens_details['std_tau']:.4f}, 5th percentile: {sens_details['p5_tau']:.4f}, min: {tau_min:.4f}). Top-5 assets (`PU2`, `v1`, `T1`, `T2`, `T4`) retain 100.0% membership across all 1,000 trials.\n")
 
 lines.append("### TPPI Security Investment Prioritization (Pyomo 0/1 Knapsack)\n")

@@ -1,0 +1,52 @@
+
+{
+  "manifest_version": "1.0",
+  "manifest_type": "retrospective_sidecar",
+  "experiment": "dataset04_triage_cross_validation",
+  "capture_note": "Created retrospectively from existing experiment outputs. This is not a record captured at original experiment runtime.",
+  "dataset": "BATADAL_dataset04",
+  "validation_method": "Leave-One-Attack-Event-Out, 5 folds",
+  "experiment_timestamp": "2026-10-19T18:24:59.293046",
+  "git_commit": "34ec26e59c4f76a2774adab6ae7d1b4672d0cce7",
+  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "source_script": {
+    "path": "experiments/run_triage_cv.py",
+    "sha256": "921ad659dee6fa509af65131b47036e17b2ac9a034d90290301f6aaffb23b527"
+  },
+  "result_artifacts": [
+    {
+      "path": "results/v3/triage_cv_report.json",
+      "sha256": "3341ebdf3ac0b7df9a766e547b9c399be353209f6b3f036e6540cf69eacd0c0e"
+    },
+    {
+      "path": "results/v3/triage_cv_report.csv",
+      "sha256": "2659621040b9c98c4763df4d9b7589a922842f9895e5f4f6db5d19bf1039e119"
+    },
+    {
+      "path": "results/v3/triage_cv_report.md",
+      "sha256": "85967a427f4b26c6675b1d73511fbc0d43e1e519f6dbd07aeaaf7d0f968cae90"
+    }
+  ],
+  "frozen_trust_config": {
+    "path": "trust_frozen_config.json",
+    "sha256": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  },
+  "project_manifest": {
+    "path": "results/run_manifest.json",
+    "sha256": "083ed0db3917b24740f7cae78e932d6b5013618cbe54d15fe368a59b894a48da"
+  },
+  "selected_configuration": {
+    "w_pcs": 0.3,
+    "w_uqs": 0.4,
+    "w_ers": 0.3,
+    "action_cutoff": 0.85,
+    "review_cutoff": 0.5,
+    "policy3_pcs_cutoff": 0.85
+  },
+  "validation_metrics": {
+    "attacks_preserved": "5/5",
+    "action_fa_events": 4,
+    "review_fa_events": 16,
+    "mean_delay_hours": 14.6
+  }
+}

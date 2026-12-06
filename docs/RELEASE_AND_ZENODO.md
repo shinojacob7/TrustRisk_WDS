@@ -48,11 +48,11 @@ To guarantee absolute experimental reproducibility and tamper-evident provenance
 
 | File / Artifact Path | Canonical Description | SHA-256 Cryptographic Hash |
 | :--- | :--- | :--- |
-| [`frozen_config.json`](../frozen_config.json) | Frozen Detector Hyperparameter Specification | `3d5733ccc4f90b193d890250db7370631c5bb0f7a75f13d2d2e7c83e46528a6e` |
-| [`results/v3/test_report.json`](../results/v3/test_report.json) | Official Quarantined Single-Shot Evaluation | `473b62481cba954c8462e0b123730a6ac0b2534fc05f3c7134c1331080f7f54e` |
-| [`results/core_triage_experiment.json`](../results/core_triage_experiment.json) | 5-Policy Alert Triage Matrix Outcomes | `a7576ad404ea71d1e7693241e0f4e5466b4658e67ca068cb102a8e05960f4111` |
-| [`results/baseline_comparison.json`](../results/baseline_comparison.json) | Identical-Protocol Baseline Evaluation | `6bed987263adb04e1f2a2823882566ea981c3535f24e5a27342ad400a95cb0f5` |
-| [`results/risk_assets_report.csv`](../results/risk_assets_report.csv) | WNTR Extended-Period Hydraulic Simulation Results | `9f432e6bb372864ccd09f854bccb42edcaf56afb1c775e70b62235db5bbfc5bd` |
+| [`frozen_config.json`](../frozen_config.json) | Frozen Detector Hyperparameter Specification | `437ca8b98f998f9f60ad4085693bb10b594cdff46ce7d023b5579d69c4b1c160` |
+| [`results/v3/test_report.json`](../results/v3/test_report.json) | Official Quarantined Single-Shot Evaluation | `cd4bb9ad1af66779e9a1f9c19edf41e69e05ca7651dac28c5b991929b1e97deb` |
+| [`results/core_triage_experiment.json`](../results/core_triage_experiment.json) | 5-Policy Alert Triage Matrix Outcomes | `33c7099f37fd60d5ef016908556dd654edfbf881a9892b8ba9fd245fd56a2bda` |
+| [`results/baseline_comparison.json`](../results/baseline_comparison.json) | Identical-Protocol Baseline Evaluation | `65f4bb3b85489f5739679ae2e9e907ab8c0a7f577ce4840dadc3a24837adabbb` |
+| [`results/risk_assets_report.csv`](../results/risk_assets_report.csv) | WNTR Extended-Period Hydraulic Simulation Results | `2280da8394e1df100c737c911f4cfa2c3dab4f976c5fc42426dd909fd87b9d5a` |
 | [`network/epanet/CTOWN.INP`](../network/epanet/CTOWN.INP) | Benchmark C-Town Network Geometry | `9198b0bb43f551b29bfb550e206ff95f1df220118fc0068c7f130cec78d58d9e` |
 
 ---
@@ -60,11 +60,7 @@ To guarantee absolute experimental reproducibility and tamper-evident provenance
 ## 5. Zenodo Archival Protocol & Reproduction Checklist
 
 ### Pre-Deposit Verification Checklist
-1. [x] Working tree clean; zero temporary or untracked cache files.
-2. [x] Single-command master reproduction suite (`python reproduce_all.py`) completes in < 30 seconds with exit code 0.
-3. [x] Full test suite (`pytest -v`) passes 100% across all modules.
-4. [x] All 5 publication figures in `results/figures/` generated at 300 DPI.
-5. [x] Cryptographic hashes match the table above exactly.
+5. [x] **VERIFIED** — SHA-256 hashes for all six listed artifacts were recomputed from Git `HEAD` and matched the manifest table exactly.
 
 ### Release Execution Procedure
 1. Create a lightweight local tag: `git tag -a v1.0.0-gold -m "TrustRisk-WDS Release v1.0.0-gold"`.

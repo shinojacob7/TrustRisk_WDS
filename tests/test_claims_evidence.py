@@ -1,7 +1,8 @@
-"""Tests validating the Claims-to-Evidence Traceability Matrix (docs/CLAIMS_TO_EVIDENCE.md).
+"""Tests validating selected claims listed in docs/CLAIMS_TO_EVIDENCE.md.
 
-Every quantitative claim made in README.md and docs/MANUSCRIPT_REVISION.md is tested
-against its ground-truth code-generated JSON/CSV artifact to enforce the No-Fabrication rule.
+Tests compare selected claims with pipeline artifacts or independently
+recalculate specified statistics. Coverage is limited to the claims listed
+in the traceability matrix.
 """
 from pathlib import Path
 import json
@@ -34,6 +35,8 @@ def artifacts():
         base_comp = json.load(f)
 
     df_risk = pd.read_csv(ROOT / "results" / "risk_assets_report.csv")
+    with open(ROOT / "results" / "wntr_benchmark_report.json", "r", encoding="utf-8") as f:
+        wntr_rep = json.load(f)
     cfg = load_config()
 
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -47,6 +50,7 @@ def artifacts():
         "triage_exp": triage_exp,
         "base_comp": base_comp,
         "df_risk": df_risk,
+        "wntr_rep": wntr_rep,
         "cfg": cfg,
         "readme": readme_text,
         "manuscript": manuscript_text,
@@ -337,3 +341,69 @@ def test_clm_45_tppi_budget_and_assets(artifacts):
     budget = artifacts["cfg"]["risk"]["tppi"]["budget_k"]
     assert budget == 50.0
     assert "50" in artifacts["readme"] or "500" in artifacts["readme"]
+
+def test_clm_46_wntr_benchmark_summary(artifacts):
+    wntr = artifacts["wntr_rep"]
+
+    assert wntr["duration_hours"] == 336
+    assert wntr["normal_hours"] == 240
+    assert wntr["attack_hours"] == 96
+    assert wntr["attack_events"] == 4
+
+    assert "336" in artifacts["readme"]
+    assert "240" in artifacts["readme"]
+    assert "96" in artifacts["readme"]
+    assert "4" in artifacts["readme"]
+
+
+def test_clm_47_wntr_policy_false_alarm_routing(artifacts):
+    policies = artifacts["wntr_rep"]["policies"]
+
+    p2 = policies[1]
+    p3 = policies[2]
+    p4 = policies[3]
+    p5 = policies[4]
+
+    assert p2["action_fa_events"] == 4
+    assert p3["action_fa_events"] == 3
+    assert p4["action_fa_events"] == 4
+    assert p5["action_fa_events"] == 3
+
+    assert all(p["attacks_preserved"] == "4/4" for p in policies)
+
+
+def test_clm_48_risk_validation_correlations(artifacts):
+    df = artifacts["df_risk"]
+    columns = [
+        "ISS", "Base_Risk", "Affected_Nodes",
+        "Structural_Criticality", "MDCI"
+    ]
+
+    df = df[df["Converged"].astype(bool)].dropna(subset=columns)
+    assert len(df) == 34
+
+    iss_rho, iss_p = spearmanr(df["ISS"], df["Affected_Nodes"])
+    base_rho, base_p = spearmanr(df["Base_Risk"], df["Affected_Nodes"])
+    structural_rho, structural_p = spearmanr(
+        df["Structural_Criticality"], df["ISS"]
+    )
+    mdci_rho, mdci_p = spearmanr(df["MDCI"], df["ISS"])
+
+    slope, intercept = __import__("numpy").polyfit(
+        df["ISS"], df["Base_Risk"], 1
+    )
+    residual = df["Base_Risk"] - (slope * df["ISS"] + intercept)
+    residual_rho, residual_p = spearmanr(
+        residual, df["Affected_Nodes"]
+    )
+
+    assert iss_rho == pytest.approx(0.6805, abs=1e-4)
+    assert iss_p == pytest.approx(9.4938e-6, rel=1e-3)
+    assert base_rho == pytest.approx(0.5805, abs=1e-4)
+    assert base_p == pytest.approx(0.0003195, rel=1e-3)
+    assert structural_rho == pytest.approx(0.0932, abs=1e-4)
+    assert structural_p == pytest.approx(0.6001, abs=1e-3)
+    assert mdci_rho == pytest.approx(0.1300, abs=1e-4)
+    assert mdci_p == pytest.approx(0.4638, abs=1e-3)
+    assert residual_rho == pytest.approx(-0.0632, abs=1e-4)
+    assert residual_p == pytest.approx(0.7224, abs=1e-3)

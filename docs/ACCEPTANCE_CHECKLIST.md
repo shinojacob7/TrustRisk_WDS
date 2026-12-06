@@ -3,38 +3,35 @@
 **Evaluation Date**: 2026-10-20  
 **Audited Branch**: `main` (Synced with `feature/guide-compliance`)  
 **Environment**: Windows 11 / Python 3.13.14 (Authoritative Config SHA-256: `d02b01ab278ca5c7f63cead2467f72bb6858c490c9b309491c7173bbae26b213`)  
-**Verification Standard**: *"TrustRisk-WDS: Proposal vs. Implementation Review and Roadmap to a Publishable Paper"*, Dr. Sunil K S, 11 October 2026 (Phases 0–7 and Section 6.1 Sign-Off Gate).
+**Verification Standard**: *"TrustRisk-WDS: Proposal vs. Implementation Review and Roadmap to a Publishable Paper"*, Dr. Sunil K S, 11 October 2026 (Phases 0â€“7 and Section 6.1 Sign-Off Gate).
 
 In accordance with Section 2 (Phase G) of the Master Prompt and Task 3.6 revision guidance, this acceptance checklist tracks all 9 criteria of the Section 6.1 Sign-Off Gate. Every criterion has been reset, verified, and re-ticked with its concrete commit hash, terminal verification output, and repo-relative proving artifacts.
 
 ---
 
 ## Section 6.1 Sign-Off Gate Audit Matrix (9 Criteria)
-
-### - [x] Criterion 1: One-Command Full Reproduction
-- **Status**: **MET**
-- **Commit**: [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601) *(and master reproduction pipeline)*
-- **Description**: A fresh clone followed by a single command reproduces every number, table, and figure in the manuscript without manual intervention.
-- **Verification Command**:
+### - [ ] Criterion 1: One-Command Full Reproduction
+- **Status**: **NOT VERIFIED (CURRENT STATE)**
+- **Historical Commit**: [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601)
+- **Description**: The 20 October 2026 checklist recorded a successful reproduction run. However, current end-to-end reproduction and fresh-clone verification have not been independently confirmed. This criterion remains open.
+- **Historical Verification Command**:
   ```bash
   python reproduce_all.py
   ```
-- **Terminal Output**:
+- **Historical Terminal Output (recorded 20 October 2026; not current verification)**:
   ```text
   >> REPRODUCTION COMPLETE: ALL TABLES & FIGURES GROUNDED 100% IN DATA
   >> Total Wall-Clock Reproduction Time: 122.38 seconds
   ```
-- **Proving Files & Artifacts**:
+- **Relevant Files**:
   - [`reproduce_all.py`](../reproduce_all.py)
   - [`results/run_manifest.json`](../results/run_manifest.json)
   - [`.github/workflows/reproduce.yml`](../.github/workflows/reproduce.yml)
 
----
-
 ### - [x] Criterion 2: Single-Shot Quarantined Test Evaluation
 - **Status**: **MET**
 - **Commits**: [`7090278`](https://github.com/shinojacob7/TrustRisk_WDS/commit/7090278) & [`91a1dfd`](https://github.com/shinojacob7/TrustRisk_WDS/commit/91a1dfd)
-- **Description**: Primary detector hyperparameters, threshold ($q=99.0$), and 3-of-6 persistence rule were strictly frozen in `frozen_config.json` before first test exposure. Rerun blockers in `experiments/v3_residual/run_test_once.py` and `experiments/run_core_triage_experiment.py` require `--confirm-test-use` and lock report files. All downstream trust weights ($0.45, 0.35, 0.20$) and Policy 3 cutoff ($0.85$) were selected exclusively via 5-fold cross-validation on Dataset 04 in `experiments/run_triage_cv.py` before single-shot test scoring.
+- **Description**: Primary detector hyperparameters, threshold ($q=99.0$), and 3-of-6 persistence rule were strictly frozen in `frozen_config.json` before first test exposure. Rerun blockers in `experiments/v3_residual/run_test_once.py` and `experiments/run_core_triage_experiment.py` require `--confirm-test-use` and lock report files. The selected 3-term triage trust weights (PCS=0.30, UQS=0.40, ERS=0.30) and Policy 3 cutoff ($0.85$) were selected exclusively via 5-fold cross-validation on Dataset 04 in `experiments/run_triage_cv.py` before single-shot test scoring.
 - **Verification Command**:
   ```bash
   git log --oneline frozen_config.json results/v3/test_report.json
@@ -100,7 +97,7 @@ In accordance with Section 2 (Phase G) of the Master Prompt and Task 3.6 revisio
 ### - [x] Criterion 5: Exact Code-to-Manuscript Formula Alignment
 - **Status**: **MET**
 - **Commits**: [`97e8b76`](https://github.com/shinojacob7/TrustRisk_WDS/commit/97e8b76), [`115e24f`](https://github.com/shinojacob7/TrustRisk_WDS/commit/115e24f), [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601)
-- **Description**: Every formula and weight parameter for the Trust Score ($w_{\text{PCS}}=0.45, w_{\text{UQS}}=0.35, w_{\text{ERS}}=0.20$), TDCRI Risk ($w_{\text{MDCI}}=0.30, w_{\text{ASS}}=0.25, w_{\text{ISS}}=0.25, w_{\text{CRI}}=0.20$), and MDCI sub-components in `docs/MANUSCRIPT_REVISION.md` matches `config/trustrisk.yaml` and code implementations identically.
+- **Description**: The canonical 4-term Trust Score uses PCS=0.40, UQS=0.30, ERS=0.15 and HRS=0.15. The selected 3-term triage configuration uses PCS=0.30, UQS=0.40 and ERS=0.30. TDCRI Risk and MDCI weights are documented in `config/trustrisk.yaml` and `docs/MANUSCRIPT_REVISION.md`.
 - **Verification Command**:
   ```bash
   pytest tests/test_doc_formulas.py -v
