@@ -49,6 +49,10 @@ from models.trust.unified_trust_engine import (
     EpistemicUncertaintyQuantifier,
     ExplanationReliabilityEstimator,
 )
+from models.trust.policy5_router import (
+    load_risk_and_mapping,
+    compute_alert_physical_risk,
+)
 
 RESULTS_V3 = ROOT / "results" / "v3"
 RESULTS_V3.mkdir(parents=True, exist_ok=True)
@@ -62,6 +66,9 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
     X = d4[names].values.astype(float)
     lab = d4["ATT_FLAG"].values
     T = len(d4)
+    risk_path = ROOT / "results" / "risk_assets_report.csv"
+    mapping_path = ROOT / "network" / "mappings" / "batadal_epanet_mapping.csv"
+    s2a, a2r = load_risk_and_mapping(mapping_path, risk_path)
 
     events = runs(lab == 1)
     pool = margin_free_pool(lab, margin=48)
@@ -84,9 +91,15 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
         # 1. Fit detector strictly on train_idx
         det = ResidualDetector(alpha, n_top).fit(X, train_idx, names)
         thr = det.threshold(q)
-        _, s = det.score(X)
+        A,s = det.score(X)
         raw_al = (s > thr).astype(int)
         al = persist(raw_al, k_persist, n_persist)
+        top_idx = np.argsort(A, axis=1)[:, -3:][:, ::-1]
+        top_sensors = np.asarray(det.names, dtype=object)[top_idx]
+        r_phys = np.array([
+            compute_alert_physical_risk(row.tolist(), s2a, a2r)[1]
+            for row in top_sensors
+        ])
 
         # 2. Fit Platt Calibrator strictly on non-held-out training data
         train_att_idx = [i for i in np.flatnonzero(lab == 1) if not (es <= i <= ee)]
@@ -119,6 +132,10 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
             "pcs_nb": pcs[vb],
             "uqs_nb": uqs[vb],
             "ers_nb": ers[vb],
+            "raw_ev": raw_al[es : ee + 1],
+            "raw_nb": raw_al[vb],
+            "r_phys_ev": r_phys[es : ee + 1],
+            "r_phys_nb": r_phys[vb],
         })
         print(f"   Fold {k+1}/5 computed: held-out attack ({es}..{ee}), held-out normal block ({len(vb)}h)")
 
@@ -248,6 +265,135 @@ def run_triage_cv(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
     print(f"Validation Performance: Attacks Preserved {chosen['attacks_preserved']}, "
           f"Action FA Events: {chosen['action_fa_events']}, Mean Delay: {chosen['mean_delay_hours']}h")
     print("=" * 70)
+    # -------------------------------------------------------------
+    # Task 3.7: Evaluate all five policies on the same CV folds
+    # -------------------------------------------------------------
+    print("\n>> Evaluating Policies 1-5 for Task 3.7...")
+
+    policy_metrics = []
+
+    policies = [
+        ("Policy 1: Raw Detector Threshold", "raw"),
+        ("Policy 2: Temporal Persistence Smoothing", "persist"),
+        ("Policy 3: Confidence-Only Gating", "p3"),
+        ("Policy 4: Trust-Gated Triage", "p4"),
+        ("Policy 5: Trust + Risk Gate", "p5"),
+    ]
+
+    for policy_name, policy_type in policies:
+        attacks_action = 0
+        attacks_review_only = 0
+        action_fa_hours = 0
+        action_fa_events = 0
+        delays = []
+
+        for fd in folds_data:
+            if policy_type == "raw":
+                act_ev = fd["raw_ev"] == 1
+                act_nb = fd["raw_nb"] == 1
+                rev_ev = np.zeros(len(act_ev), dtype=bool)
+
+            elif policy_type == "persist":
+                act_ev = fd["al_ev"] == 1
+                act_nb = fd["al_nb"] == 1
+                rev_ev = np.zeros(len(act_ev), dtype=bool)
+
+            else:
+                if policy_type == "p3":
+                    ts_ev = fd["pcs_ev"]
+                    ts_nb = fd["pcs_nb"]
+                    act_ev = (fd["al_ev"] == 1) & (ts_ev >= chosen_p3_cutoff)
+                    act_nb = (fd["al_nb"] == 1) & (ts_nb >= chosen_p3_cutoff)
+                    rev_ev = (fd["al_ev"] == 1) & ~act_ev
+
+                else:
+                    ts_ev = (
+                        chosen_w_pcs * fd["pcs_ev"]
+                        + chosen_w_uqs * (1.0 - fd["uqs_ev"])
+                        + chosen_w_ers * fd["ers_ev"]
+                    )
+                    ts_nb = (
+                        chosen_w_pcs * fd["pcs_nb"]
+                        + chosen_w_uqs * (1.0 - fd["uqs_nb"])
+                        + chosen_w_ers * fd["ers_nb"]
+                    )
+
+                    if policy_type == "p4":
+                        act_ev = (fd["al_ev"] == 1) & (ts_ev >= chosen_cutoff)
+                        act_nb = (fd["al_nb"] == 1) & (ts_nb >= chosen_cutoff)
+                        rev_ev = (
+                            (fd["al_ev"] == 1)
+                            & (ts_ev >= 0.50)
+                            & (ts_ev < chosen_cutoff)
+                        )
+
+                    else:
+                        r_ev = fd["r_phys_ev"]
+                        r_nb = fd["r_phys_nb"]
+
+                        act_ev = (fd["al_ev"] == 1) & (
+                            ((ts_ev >= 0.80) & (r_ev >= 0.35))
+                            | ((ts_ev >= 0.75) & (r_ev >= 0.55))
+                        )
+                        act_nb = (fd["al_nb"] == 1) & (
+                            ((ts_nb >= 0.80) & (r_nb >= 0.35))
+                            | ((ts_nb >= 0.75) & (r_nb >= 0.55))
+                        )
+                        rev_ev = (
+                            (fd["al_ev"] == 1)
+                            & ~act_ev
+                            & (ts_ev >= 0.50)
+                        )
+
+            has_action = bool(act_ev.any())
+            has_review = bool(rev_ev.any())
+
+            if has_action:
+                attacks_action += 1
+                delays.append(int(np.argmax(act_ev)))
+            elif has_review:
+                attacks_review_only += 1
+                delays.append(int(np.argmax(rev_ev)))
+            else:
+                delays.append(len(act_ev))
+
+            action_fa_hours += int(np.sum(act_nb))
+            action_fa_events += len(runs(act_nb))
+
+        policy_metrics.append({
+            "policy": policy_name,
+            "attacks_action": attacks_action,
+            "attacks_review_only": attacks_review_only,
+            "action_fa_hours": action_fa_hours,
+            "action_fa_events": action_fa_events,
+            "mean_delay_hours": round(float(np.mean(delays)), 2),
+        })
+
+    df_policy_metrics = pd.DataFrame(policy_metrics)
+    print("\nTask 3.7 Five-Policy CV Results:")
+    print(df_policy_metrics.to_string(index=False))
+
+    # Generate required LaTeX table
+    tables_dir = ROOT / "results" / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
+
+    tex_rows = []
+    for row in policy_metrics:
+        tex_rows.append(
+            f"{row['policy']} & "
+            f"{row['attacks_action']} & "
+            f"{row['attacks_review_only']} & "
+            f"{row['action_fa_hours']} & "
+            f"{row['action_fa_events']} & "
+            f"{row['mean_delay_hours']:.2f} " + r"\\"
+        )
+
+    (tables_dir / "triage_cv.tex").write_text(
+        "\n".join(tex_rows) + "\n",
+        encoding="utf-8"
+    )
+
+    print(f"\nTask 3.7 table saved: {tables_dir / 'triage_cv.tex'}")
 
     # -------------------------------------------------------------
     # Serialize Outputs

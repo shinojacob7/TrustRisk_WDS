@@ -1,10 +1,10 @@
 {
   "run_name": "trust_ablation",
-  "commit_hash": "c0461cf265b7026150bf8e1ce335468a008f5a98",
+  "commit_hash": "f3125ad23252d01ee62c12905093d6c06ff748e7",
   "config_sha256": {
     "trust_frozen_config.json": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
   },
   "random_seeds": [],
-  "date": "2026-12-06T21:43:57.249924+05:30",
+  "date": "2026-12-06T22:23:12.877390+05:30",
   "command": "experiments/run_acs_experiment.py"
 }

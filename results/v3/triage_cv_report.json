@@ -2,7 +2,7 @@
   "metadata": {
     "title": "Dataset 04 Triage Cross-Validation Grid Search",
     "dataset": "BATADAL_dataset04 (Leave-One-Attack-Event-Out, 5 Folds)",
-    "timestamp": "2026-10-19T18:24:59.293046",
+    "timestamp": "2026-12-06T23:14:24.592215",
     "selection_rule": "Attacks Preserved == 5/5 -> min Action FA events -> min Mean Delay"
   },
   "chosen_configuration": {

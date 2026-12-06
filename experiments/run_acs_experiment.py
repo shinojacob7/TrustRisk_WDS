@@ -89,8 +89,7 @@ def load_frozen_config():
     }
 def calculate_trust_scores(pcs, uqs, ers, weights, acs):
     """
-    Calculate the original trust policies and a candidate
-    trust policy that includes Attribution Concentration Score.
+    Calculate full trust, signal ablations and the candidate ACS policy.
     """
     w_pcs = weights["w_pcs"]
     w_uqs = weights["w_uqs"]
@@ -102,41 +101,32 @@ def calculate_trust_scores(pcs, uqs, ers, weights, acs):
         + w_ers * ers
     )
 
-    # Remove PCS and renormalize UQS and ERS weights.
-    no_pcs_total = w_uqs + w_ers
-    no_pcs = (
-        (w_uqs / no_pcs_total) * uqs
-        + (w_ers / no_pcs_total) * ers
-    )
-
-    # Remove UQS and renormalize PCS and ERS weights.
-    no_uqs_total = w_pcs + w_ers
+    # Remove UQS and renormalize PCS and ERS.
     no_uqs = (
-        (w_pcs / no_uqs_total) * pcs
-        + (w_ers / no_uqs_total) * ers
+        (w_pcs / (w_pcs + w_ers)) * pcs
+        + (w_ers / (w_pcs + w_ers)) * ers
     )
 
-    # Remove ERS and renormalize PCS and UQS weights.
-    no_ers_total = w_pcs + w_uqs
+    # Remove ERS and renormalize PCS and UQS.
     no_ers = (
-        (w_pcs / no_ers_total) * pcs
-        + (w_uqs / no_ers_total) * uqs
+        (w_pcs / (w_pcs + w_uqs)) * pcs
+        + (w_uqs / (w_pcs + w_uqs)) * uqs
     )
 
-    # Candidate policy: add ACS with a 0.20 weight.
+    # PCS-only policy.
+    pcs_only = pcs
+
+    # Add ACS with a 0.20 weight.
     acs_weight = 0.20
-    with_acs = (
-        (1.0 - acs_weight) * full
-        + acs_weight * acs
-    )
+    with_acs = (1.0 - acs_weight) * full + acs_weight * acs
 
     return {
-      "Full Trust": full,
-      "Without UQS": no_uqs,
-      "Without ERS": no_ers,
-      "PCS Only": pcs,
-      "With ACS": with_acs,
-   }
+        "Full Trust": full,
+        "Without UQS": no_uqs,
+        "Without ERS": no_ers,
+        "PCS Only": pcs_only,
+        "With ACS": with_acs,
+    }
 def collect_fold_signals(alpha=10.0, n_top=3, q=99.0,
                          k_persist=3, n_persist=6):
     d4, names, X, lab, events, pool, blocks = build_validation_folds()
@@ -233,84 +223,98 @@ def evaluate_ablation(fold_data, weights, action_threshold, review_threshold):
     results = []
 
     policies = [
-      "Full Trust",
-      "Without UQS",
-      "Without ERS",
-      "PCS Only",
-      "With ACS",
-   ]
+        "Full Trust",
+        "Without UQS",
+        "Without ERS",
+        "PCS Only",
+        "With ACS",
+    ]
 
     for policy in policies:
         lost = 0
+        attacks_to_action = 0
+        attacks_review_only = 0
+
         action_fa = 0
         review_fa = 0
         action_fa_hours = 0
         review_fa_hours = 0
         delays = []
 
+        # Evaluate every one of the five validation folds.
         for fd in fold_data:
-           attack_scores = calculate_trust_scores(
-             fd["pcs_ev"],
-             1.0 - fd["uqs_ev"],
-             fd["ers_ev"],
-             weights,
-               fd["acs_ev"],
-        )
 
-        normal_scores = calculate_trust_scores(
-              fd["pcs_nb"],
-              1.0 - fd["uqs_nb"],
-              fd["ers_nb"],
-               weights,
-              fd["acs_nb"],
-        )
+            attack_scores = calculate_trust_scores(
+                fd["pcs_ev"],
+                1.0 - fd["uqs_ev"],
+                fd["ers_ev"],
+                weights,
+                fd["acs_ev"],
+            )
 
-        ts_ev = attack_scores[policy]
-        ts_nb = normal_scores[policy]
+            normal_scores = calculate_trust_scores(
+                fd["pcs_nb"],
+                1.0 - fd["uqs_nb"],
+                fd["ers_nb"],
+                weights,
+                fd["acs_nb"],
+            )
 
-        # Evaluate held-out attack event.
-        attack_alarms = fd["al_ev"] == 1
+            ts_ev = attack_scores[policy]
+            ts_nb = normal_scores[policy]
 
-        act_ev = attack_alarms & (ts_ev >= action_threshold)
-        rev_ev = (
-            attack_alarms
-            & (ts_ev >= review_threshold)
-            & (ts_ev < action_threshold)
-        )
+            # Evaluate held-out attack event.
+            attack_alarms = fd["al_ev"] == 1
 
-        if act_ev.any():
-            delays.append(int(np.argmax(act_ev)))
-        elif rev_ev.any():
-            delays.append(int(np.argmax(rev_ev)))
-        else:
-            lost += 1
-            delays.append(len(ts_ev))
+            act_ev = attack_alarms & (ts_ev >= action_threshold)
 
-        # Evaluate held-out normal block.
-        normal_alarms = fd["al_nb"] == 1
+            rev_ev = (
+                attack_alarms
+                & (ts_ev >= review_threshold)
+                & (ts_ev < action_threshold)
+            )
 
-        act_nb = normal_alarms & (ts_nb >= action_threshold)
-        rev_nb = (
-            normal_alarms
-            & (ts_nb >= review_threshold)
-            & (ts_nb < action_threshold)
-        )
+            if act_ev.any():
+                attacks_to_action += 1
+                delays.append(int(np.argmax(act_ev)))
 
-        action_fa += len(runs(act_nb))
-        review_fa += len(runs(rev_nb))
+            elif rev_ev.any():
+                attacks_review_only += 1
+                delays.append(int(np.argmax(rev_ev)))
 
-        action_fa_hours += int(np.sum(act_nb))
-        review_fa_hours += int(np.sum(rev_nb))
+            else:
+                lost += 1
+                delays.append(len(ts_ev))
+
+            # Evaluate held-out normal block.
+            normal_alarms = fd["al_nb"] == 1
+
+            act_nb = normal_alarms & (ts_nb >= action_threshold)
+
+            rev_nb = (
+                normal_alarms
+                & (ts_nb >= review_threshold)
+                & (ts_nb < action_threshold)
+            )
+
+            action_fa += len(runs(act_nb))
+            review_fa += len(runs(rev_nb))
+
+            action_fa_hours += int(np.sum(act_nb))
+            review_fa_hours += int(np.sum(rev_nb))
+
         results.append({
-          "policy": policy,
-          "attacks_preserved": f"{len(fold_data) - lost}/{len(fold_data)}",
-          "attacks_lost": lost,
-          "action_fa_events": action_fa,
-          "review_fa_events": review_fa,
-          "action_fa_hours": action_fa_hours,
-          "review_fa_hours": review_fa_hours,
-          "mean_delay_hours": round(float(np.mean(delays)), 2),
-       })
+            "policy": policy,
+            "attacks_to_action": attacks_to_action,
+            "attacks_review_only": attacks_review_only,
+            "attacks_lost": lost,
+            "action_fa_events": action_fa,
+            "review_fa_events": review_fa,
+            "action_fa_hours": action_fa_hours,
+            "review_fa_hours": review_fa_hours,
+            "mean_delay_hours": round(float(np.mean(delays)), 2),
+        })
+
     return pd.DataFrame(results)
 def calculate_signal_auroc(fold_data, signal):
     fold_aurocs = []
@@ -474,7 +478,11 @@ def main():
         "\n".join(tex_rows) + "\n",
         encoding="utf-8"
     )
-    # 3. Evaluate full trust and three ablation policies.
+    signal_stats.to_csv(
+        tables_dir / "signal_auroc.csv",
+        index=False
+    )
+    # 3. Evaluate full trust and four ablation policies.
     results = evaluate_ablation(
         fold_data,
         weights,
@@ -491,25 +499,30 @@ def main():
 
     results.to_json(json_path, orient="records", indent=4)
     results.to_csv(csv_path, index=False)
-    # Task 3.7: Generate trust ablation LaTeX rows
+    # Task 3.7: Generate trust ablation LaTeX and CSV outputs.
     tables_dir = ROOT / "results" / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
 
     tex_rows = []
+
     for _, row in results.iterrows():
-    
         tex_rows.append(
             f"{row['policy']} & "
-            f"{row['attacks_preserved']} & "
+            f"{row['attacks_to_action']} & "
+            f"{row['attacks_review_only']} & "
             f"{row['action_fa_hours']} & "
             f"{row['action_fa_events']} & "
-            f"{row['review_fa_events']} & "
             f"{row['mean_delay_hours']:.2f} \\\\"
         )
 
-    (tables_dir / "signal_auroc.tex").write_text(
-        "\\n".join(tex_rows) + "\\n",
+    (tables_dir / "trust_ablation.tex").write_text(
+        "\n".join(tex_rows) + "\n",
         encoding="utf-8"
+    )
+
+    results.to_csv(
+        tables_dir / "trust_ablation.csv",
+        index=False
     )
     md_text = f"""# Task 3.6: Attribution Concentration Study
 

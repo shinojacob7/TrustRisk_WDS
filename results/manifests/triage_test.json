@@ -1,0 +1,13 @@
+{
+  "run_name": "triage_test",
+  "commit_hash": "f3125ad23252d01ee62c12905093d6c06ff748e7",
+  "config_sha256": {
+    "config/trustrisk.yaml": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee"
+  },
+  "source_result": "results/core_triage_experiment.json",
+  "source_result_sha256": "33c7099f37fd60d5ef016908556dd654edfbf881a9892b8ba9fd245fd56a2bda",
+  "random_seeds": [],
+  "date": "2026-12-06T23:36:40.616165+05:30",
+  "command": "manifest created from existing test result; experiment not rerun",
+  "note": "Original frozen-config hash was not recorded in the saved test JSON."
+}

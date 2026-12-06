@@ -4,7 +4,7 @@
     "validation_source": "BATADAL_dataset04 leave-one-attack-event-out CV (5 folds)",
     "selection_rule": "Attacks Preserved == 5/5 -> min Action FA events -> min Mean Delay",
     "authoritative_script": "experiments/run_triage_cv.py",
-    "frozen_timestamp": "2026-10-19T18:24:59.313345"
+    "frozen_timestamp": "2026-12-06T23:14:24.632286"
   },
   "trust_weights_3term": {
     "w_pcs": 0.3,
