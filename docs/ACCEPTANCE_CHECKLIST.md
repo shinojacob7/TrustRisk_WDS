@@ -190,21 +190,20 @@ In accordance with Section 2 (Phase G) of the Master Prompt and Task 3.6 revisio
 ---
 
 ### - [ ] Criterion 9: Claims-to-Evidence Audit & Independent Verification Sign-Off
-- **Status**: **PARTIALLY MET** *(Automated claims testing 49/49 passed; independent peer verification sign-off remains pending in `docs/HUMAN_TODO.md`)*
+- **Status**: **PARTIALLY MET** *(Automated claims testing passed; independent external peer verification sign-off remains pending)*
 - **Commits**: [`115e24f`](https://github.com/shinojacob7/TrustRisk_WDS/commit/115e24f), [`3dd983f`](https://github.com/shinojacob7/TrustRisk_WDS/commit/3dd983f), [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601)
-- **Description**: Zero unsupported claims exist in the manuscript. All 49 quantitative claims in `docs/CLAIMS_TO_EVIDENCE.md` are tested directly against pipeline JSON/CSV artifacts. Formal external human referee audit is tracked under Section 5 in `docs/HUMAN_TODO.md`.
+- **Description**: All quantitative claims in `docs/CLAIMS_TO_EVIDENCE.md` are tested directly against pipeline JSON/CSV artifacts. Formal external human referee audit remains pending.
 - **Verification Command**:
   ```bash
   pytest tests/test_claims_evidence.py -v
   ```
 - **Terminal Output**:
   ```text
-  49 passed in 1.14s
+  48 passed in 1.14s
   ```
 - **Proving Files & Artifacts**:
   - [`docs/CLAIMS_TO_EVIDENCE.md`](CLAIMS_TO_EVIDENCE.md)
   - [`tests/test_claims_evidence.py`](../tests/test_claims_evidence.py)
-  - [`docs/HUMAN_TODO.md`](HUMAN_TODO.md)
 
 ---
 

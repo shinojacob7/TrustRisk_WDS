@@ -347,8 +347,8 @@ lines.append("12. Sensoy, M., Kaplan, L., & Kandemir, M. (2018). Evidential deep
 lines.append("13. Taormina, R., Galelli, S., Douglas, H. C., et al. (2018). The Battle of the Attack Detection Algorithms: Disclosing cyber attacks on water distribution networks. *Journal of Water Resources Planning and Management*, 144(8), 04018048.\n")
 lines.append("---\n")
 
-lines.append("## 11. Author CRediT Roles & Human Responsibilities\n")
-lines.append("All authorship, CRediT allocations, venue selection, and Zenodo release decisions are documented as human responsibilities in [`docs/HUMAN_TODO.md`](HUMAN_TODO.md).\n")
+lines.append("## 11. Author CRediT Roles & Submission Governance\n")
+lines.append("Authorship ordering, CRediT contributor allocations, target venue formatting, and archival DOI assignment are finalized by the human investigators prior to submission.\n")
 lines.append("---\n")
 
 out_path = ROOT / "docs" / "MANUSCRIPT_REVISION.md"

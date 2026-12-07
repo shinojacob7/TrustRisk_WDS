@@ -394,8 +394,8 @@ We transparently report all known threats to validity and experimental limitatio
 
 ---
 
-## 11. Author CRediT Roles & Human Responsibilities
+## 11. Author CRediT Roles & Submission Governance
 
-All authorship, CRediT allocations, venue selection, and Zenodo release decisions are documented as human responsibilities in [`docs/HUMAN_TODO.md`](HUMAN_TODO.md).
+Authorship ordering, CRediT contributor allocations, target venue formatting, and archival DOI assignment are finalized by the human investigators prior to submission.
 
 ---
