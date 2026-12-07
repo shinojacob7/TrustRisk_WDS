@@ -270,6 +270,9 @@ def main():
 
     # 6. Run Trust Calibration (Phase 3)
     run_phase_script("experiments/run_trust_calibration.py", "Phase 3 Trust Calibration & UQS/ERS Validation")
+
+    # 6b. Run CV Trust Signal Ablation & ACS Study (Phase 3b)
+    run_phase_script("experiments/run_acs_experiment.py", "Phase 3b CV Trust Signal Ablation & ACS Separability")
     
     # 7. Run Hydraulic Risk Simulation (Phase 4)
     run_phase_script("risk/hydraulic_simulation.py", "Phase 4 WNTR Hydraulic Consequence & TPPI Knapsack")
@@ -286,14 +289,17 @@ def main():
         print(">> Single-shot quarantine locked (run_core_triage_experiment.py rerun blocker active to prevent test leakage).")
         print(f"{'='*70}")
 
-    # 8b. Run Second Independent Benchmark (Phase 5b WNTR C-Town Simulation & Triage)
-    run_phase_script("experiments/simulate_wntr_attack_benchmark.py", "Phase 5b Second Benchmark WNTR C-Town Simulation & Triage")
+    # 8b. Run Synthetic WNTR C-Town Stress Test (Phase 5b)
+    run_phase_script("experiments/simulate_wntr_attack_benchmark.py", "Phase 5b Synthetic WNTR C-Town Stress Test")
 
     # 9. Generate Publication Figures (Phases 3 & 6)
     run_phase_script("experiments/generate_publication_figures.py", "Phases 3 & 6 Publication Figures Generation")
 
     # 10. Generate Decoupled Publication Tables (Phase 6b)
     run_phase_script("experiments/build_manuscript_tables.py", "Phase 6b Publication Tables Generation")
+
+    # 10b. Generate Supplementary Tables & Manifests (Phase 6c)
+    run_phase_script("experiments/build_supplementary_tables.py", "Phase 6c Supplementary Tables & Manifests Generation")
 
     # 11. Generate Manuscript from Live Artifacts (Phase 7)
     run_phase_script("experiments/generate_manuscript.py", "Phase 7 Dynamic Manuscript Generation")

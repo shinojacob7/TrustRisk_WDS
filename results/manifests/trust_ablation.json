@@ -1,7 +1,7 @@
 {
   "run_name": "trust_ablation",
-  "commit": "0add75d6a359a258d98c2039d712352f2939447b",
-  "date": "2026-12-07T14:51:37.449720",
+  "commit": "5c751e37f6067f4ad2cdec45b0c4233a1945d455",
+  "date": "2026-12-07T15:10:18.593556",
   "config_checksums": {
     "trust_frozen_config.json": "d1cbcfaabdfeb673",
     "config/trustrisk.yaml": "c6d88fa0e201f0e5"
