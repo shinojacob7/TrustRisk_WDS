@@ -342,13 +342,13 @@ Validation split identity: `BATADAL_dataset04_margin_free_pool_plus_attacks_n={l
 ---
 
 ## 3. Explanation Reliability (ERS) Dynamics
-- Evaluated via SHAP LinearExplainer over observed physical SCADA sensors under background resampling.
+- ERS evaluates attribution-ranking stability on observed sensor inputs using top-k Jaccard overlap and Spearman correlation under Gaussian input perturbations. The estimator attempts SHAP LinearExplainer and falls back to the corresponding Ridge model if initialization fails; the background sample is initialized once per estimator, not resampled for each ERS draw.
 - **ERS Variation**: Min = {ers_min:.4f}, Mean = {ers_mean:.4f}, Max = {ers_max:.4f}, Std = {ers_std:.4f}
 - **Mean ERS during Attack Hours ($y=1$)**: **{ers_test_attack_mean:.4f}**
 - **Mean ERS during Normal Hours ($y=0$)**: {ers_test_normal_mean:.4f}
 - **Mean ERS during False Alarms**: {ers_test_fp_mean:.4f}
 - **Attack vs. False Alarm ERS Difference**: **+{ers_diff:.4f}**
-- Genuine ERS dynamically discriminates robust, sustained physical attacks from stochastic false alarms.
+- The attack-versus-false-alarm difference is a descriptive result for this test set; it does not establish causal discrimination or generalization to other datasets.
 
 ---
 

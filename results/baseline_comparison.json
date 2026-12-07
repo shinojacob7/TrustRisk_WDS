@@ -437,7 +437,7 @@
     "total_events_count": 7,
     "false_alarm_events": 0,
     "action_fa_events": 0,
-    "mean_delay_h": 5.71,
+    "mean_delay_h": 10.14,
     "per_attack_outcomes": [
       {
         "event_index": 1,
@@ -551,5 +551,5 @@
       }
     ]
   },
-  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee"
+  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c"
 }

@@ -366,24 +366,87 @@ class HydraulicRiskEngine:
 
         return df
 
-    def validate_mdci_spearman(self, df: pd.DataFrame) -> Dict[str, Tuple[float, float]]:
+
+    def validate_mdci_spearman(self, df: pd.DataFrame) -> Dict[str, Any]:
         """
-        Validates risk ranking metrics using strictly non-circular correlations:
-        1. Pure Graph Structural Centrality vs. Physical Consequence (ISS): honest negative finding.
-        2. Non-circular Multi-Dimensional Criticality (MDCI) vs. Physical Consequence (ISS).
-        3. Cyber-Physical Base Risk vs. Independent Spatial Consequence Footprint (Affected_Nodes).
-        4. Cyber-Physical Base Risk vs. Cumulative Pressure Deficit (ISS) (annotated as composite alignment).
+        Evaluates risk metrics using converged hydraulic simulations.
+
+        Reports:
+        1. Structural Criticality vs. ISS.
+        2. MDCI vs. ISS.
+        3. Base Risk vs. Affected Nodes (raw association).
+        4. Base Risk vs. ISS (composite alignment).
+        5. Residual association between Base Risk and Affected Nodes
+           after linear adjustment of Base Risk for ISS.
+
+        Note: The raw Base Risk vs. Affected Nodes correlation is not
+        independent validation because ISS contributes to Base Risk and
+        both hydraulic measures originate from the same simulation.
         """
-        rho_struct, p_struct = stats.spearmanr(df["Structural_Criticality"], df["ISS"])
-        rho_mdci, p_mdci = stats.spearmanr(df["MDCI"], df["ISS"])
-        rho_risk_nodes, p_risk_nodes = stats.spearmanr(df["Base_Risk"], df["Affected_Nodes"])
-        rho_risk_iss, p_risk_iss = stats.spearmanr(df["Base_Risk"], df["ISS"])
+        required = [
+            "Converged",
+            "Structural_Criticality",
+            "MDCI",
+            "Base_Risk",
+            "ISS",
+            "Affected_Nodes"
+        ]
+
+        missing = [col for col in required if col not in df.columns]
+        if missing:
+            raise ValueError(f"Missing validation columns: {missing}")
+
+        valid = df.loc[df["Converged"].eq(True)].dropna(
+            subset=required[1:]
+        ).copy()
+
+        if len(valid) < 3:
+            raise ValueError(
+                f"At least 3 valid converged assets are required; found {len(valid)}."
+            )
+
+        rho_struct, p_struct = stats.spearmanr(
+            valid["Structural_Criticality"], valid["ISS"]
+        )
+        rho_mdci, p_mdci = stats.spearmanr(
+            valid["MDCI"], valid["ISS"]
+        )
+        rho_risk_nodes, p_risk_nodes = stats.spearmanr(
+            valid["Base_Risk"], valid["Affected_Nodes"]
+        )
+        rho_risk_iss, p_risk_iss = stats.spearmanr(
+            valid["Base_Risk"], valid["ISS"]
+        )
+
+        # Linear adjustment: regress Base Risk on ISS, then correlate
+        # the residuals with Affected Nodes using Spearman correlation.
+        slope, intercept = np.polyfit(
+            valid["ISS"].to_numpy(),
+            valid["Base_Risk"].to_numpy(),
+            1
+        )
+        risk_residuals = (
+            valid["Base_Risk"].to_numpy()
+            - (slope * valid["ISS"].to_numpy() + intercept)
+        )
+
+        rho_residual, p_residual = stats.spearmanr(
+            risk_residuals,
+            valid["Affected_Nodes"]
+        )
+
         return {
+            "n_valid": len(valid),
             "struct": (float(rho_struct), float(p_struct)),
             "mdci": (float(rho_mdci), float(p_mdci)),
             "risk_spatial": (float(rho_risk_nodes), float(p_risk_nodes)),
-            "risk": (float(rho_risk_iss), float(p_risk_iss))
+            "risk": (float(rho_risk_iss), float(p_risk_iss)),
+            "risk_spatial_residual": (
+                float(rho_residual),
+                float(p_residual)
+            )
         }
+
 
     def test_weight_sensitivity_kendall(self, df: pd.DataFrame, n_trials: int = 1000) -> Tuple[float, List[str], Dict[str, Any]]:
         """
@@ -422,17 +485,40 @@ def main():
     engine = HydraulicRiskEngine()
     df_risk = engine.simulate_outages()
     
-    # 1. Non-Circular Spearman Validations
+    # 1. Risk Ranking Associations and Sensitivity Analysis
     corr_dict = engine.validate_mdci_spearman(df_risk)
+
     rho_struct, p_struct = corr_dict["struct"]
     rho_mdci, p_mdci = corr_dict["mdci"]
     rho_spatial, p_spatial = corr_dict["risk_spatial"]
     rho_risk, p_risk = corr_dict["risk"]
-    print(f"Structural vs. Hydraulic Consequence Spearman rho: {rho_struct:.4f} (p={p_struct:.4e}) [Honest Negative Finding]")
-    print(f"Non-Circular MDCI vs. Hydraulic Consequence Spearman rho: {rho_mdci:.4f} (p={p_mdci:.4e})")
-    print(f"Non-Circular Base Risk vs. Customer Footprint (Affected Nodes) Spearman rho: {rho_spatial:.4f} (p={p_spatial:.4e})")
-    print(f"Cyber-Physical Base Risk vs. Pressure Deficit (ISS) Spearman rho: {rho_risk:.4f} (p={p_risk:.4e})")
-    
+    rho_residual, p_residual = corr_dict["risk_spatial_residual"]
+
+    print(f"Converged assets used for validation: {corr_dict['n_valid']}")
+    print(
+        f"Structural Criticality vs. ISS: "
+        f"rho={rho_struct:.4f} (p={p_struct:.4e})"
+    )
+    print(
+        f"MDCI vs. ISS: "
+        f"rho={rho_mdci:.4f} (p={p_mdci:.4e})"
+    )
+    print(
+        f"Base Risk vs. Affected Nodes (raw association): "
+        f"rho={rho_spatial:.4f} (p={p_spatial:.4e})"
+    )
+    print(
+        f"Base Risk vs. ISS (composite alignment): "
+        f"rho={rho_risk:.4f} (p={p_risk:.4e})"
+    )
+    print(
+        f"Residual association after linear adjustment for ISS: "
+        f"rho={rho_residual:.4f} (p={p_residual:.4e})"
+    )
+    print(
+        "Note: The raw Base Risk vs. Affected Nodes association is "
+        "not independent validation because ISS contributes to Base Risk."
+    )
     # 2. Kendall tau Sensitivity over 1,000 Draws
     tau_mean, top5_base, sens_details = engine.test_weight_sensitivity_kendall(df_risk, n_trials=1000)
     print(f"1,000-Trial Weight Sensitivity Kendall tau: Mean={sens_details['mean_tau']:.4f}, Std={sens_details['std_tau']:.4f}, 5th%={sens_details['p5_tau']:.4f}, Min={sens_details['min_tau']:.4f}")
@@ -475,30 +561,34 @@ Measured exact physical consequences: **Pressure Deficit** (m$\\cdot$h) and **Af
 
     report_md += f"""
 ---
+## 2. Risk Ranking Associations and Sensitivity Analysis
 
-## 2. Non-Circular Risk Ranking Validation & Sensitivity Analysis
-- **Negative Finding: Pure Structural Centrality Inadequacy**:
-  $$\\rho(\\text{{Structural Centrality}}, \\text{{Hydraulic Impact ISS}}) = {rho_struct:+.4f} \\quad (p = {p_struct:.3f})$$
-  Demonstrates that pure graph topological centrality (betweenness/closeness) alone fails to predict physical consequences, because transmission corridors have low local demand despite immense downstream hydraulic impact.
-- **Non-Circular Multi-Dimensional Criticality (MDCI)**:
-  $$\\rho(\\text{{Non-Circular MDCI}}, \\text{{Hydraulic Impact ISS}}) = {rho_mdci:+.4f} \\quad (p = {p_mdci:.3f})$$
-  Evaluated purely from intrinsic engineering design ratings (tank storage volume, pump power, valve diameter, junction base demand) with zero simulation inputs.
-- **Non-Circular Risk Validation Against Independent Spatial Customer Impact**:
-  $$\\rho(\\text{{Cyber-Physical Base Risk}}, \\text{{Customer Impact Footprint (Affected Nodes)}}) = \\mathbf{{{rho_spatial:+.4f}}} \\quad (p = {p_spatial:.2e})$$
-  Statistically validates that our multi-dimensional threat-driven risk formulation strongly predicts the spatial extent of customer service disruption without circularity (`Affected Nodes` is not an input feature to Base Risk).
-- **Composite Risk Grounding (Pressure Deficit Alignment)**:
-  $$\\rho(\\text{{Cyber-Physical Base Risk}}, \\text{{Hydraulic Impact ISS}}) = \\mathbf{{{rho_risk:+.4f}}} \\quad (p = {p_risk:.2e})$$
+- **Validation Sample**:
+  - Number of converged assets with complete validation observations: **{corr_dict['n_valid']}**.
 
-- **Empirical Sensitivity Distribution over 1,000 Draws (Kendall's $\\tau$)**:
-  - **Distribution**: Mean $\\tau = \\mathbf{{{sens_details['mean_tau']:.4f}}}$ (Std $= {sens_details['std_tau']:.4f}$, 5th% $= {sens_details['p5_tau']:.4f}$, 95th% $= {sens_details['p95_tau']:.4f}$, Min $= {sens_details['min_tau']:.4f}$, Max $= {sens_details['max_tau']:.4f}$).
-  - **Top-5 Asset Retention Frequency**:
-"""
-    for asset, freq in sorted(sens_details['top_k_frequencies'].items(), key=lambda x: -x[1]):
-        report_md += f"    - **{asset}**: {freq * 100.0:.1f}%\n"
+- **Structural Criticality vs. Hydraulic Impact (ISS)**:
+  - Spearman rho = {rho_struct:+.4f} (p = {p_struct:.4f}).
+  - No statistically significant monotonic association was observed between Structural Criticality and hydraulic impact in the evaluated sample.
 
-    report_md += f"""
----
+- **Multi-Dimensional Criticality (MDCI) vs. Hydraulic Impact (ISS)**:
+  - Spearman rho = {rho_mdci:+.4f} (p = {p_mdci:.4f}).
+  - No statistically significant monotonic association was observed. This result does not establish independent predictive validity for MDCI.
 
+- **Raw Base Risk vs. Affected Nodes Association**:
+  - Spearman rho = {rho_spatial:+.4f} (p = {p_spatial:.2e}).
+  - A statistically significant raw association was observed between Base Risk and the number of affected nodes. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.
+
+- **Composite Risk Alignment with Hydraulic Impact (ISS)**:
+  - Spearman rho = {rho_risk:+.4f} (p = {p_risk:.2e}).
+  - This represents alignment between Base Risk and ISS, which is a component of the composite risk formulation, rather than independent validation.
+
+- **Residual Association After Linear Adjustment for ISS**:
+  - Spearman rho = {rho_residual:+.4f} (p = {p_residual:.4f}).
+  - This measures the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This is a residual-based analysis, not a formal partial Spearman correlation.
+
+- **Interpretation**:
+  - The observed raw Base Risk–Affected Nodes association should not be interpreted as independent predictive validation.
+  - Further validation using an independent hydraulic scenario, dataset, or external customer-impact observations is needed.
 ## 3. Threat-Prioritized Protection Investment (TPPI 0/1 Knapsack)
 
 ### A. Tied Groups & Deterministic Tie-Breaking

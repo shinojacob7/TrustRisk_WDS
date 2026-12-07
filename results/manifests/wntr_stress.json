@@ -1,10 +1,13 @@
 {
   "run_name": "wntr_stress",
-  "commit_hash": "c0461cf265b7026150bf8e1ce335468a008f5a98",
-  "config_sha256": {
-    "trust_frozen_config.json": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  "commit": "f92bddf7e8243a7f2a34ad34fbb0c1e754f25fac",
+  "date": "2026-12-04T20:48:56.198615",
+  "config_checksums": {
+    "trust_frozen_config.json": "d1cbcfaabdfeb673",
+    "config/trustrisk.yaml": "c6d88fa0e201f0e5"
   },
-  "random_seeds": [],
-  "date": "2026-12-06T20:19:03.601266+05:30",
-  "command": "experiments/simulate_wntr_attack_benchmark.py"
+  "seeds": {
+    "simulation_seed": 42
+  },
+  "command": "python experiments/simulate_wntr_attack_benchmark.py"
 }

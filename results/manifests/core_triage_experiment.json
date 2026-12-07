@@ -1,0 +1,25 @@
+{
+  "manifest_version": "1.0",
+  "manifest_type": "retrospective_sidecar",
+  "experiment": "core_alert_triage",
+  "capture_note": "Created retrospectively from existing experiment outputs. This is not a record captured at original experiment runtime.",
+  "git_commit": "34ec26e59c4f76a2774adab6ae7d1b4672d0cce7",
+  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "source_script": {
+    "path": "experiments/run_core_triage_experiment.py",
+    "sha256": "ae10927511abc57309fca5a4f141109deb9108899770bf9d408eac18c1e781ce"
+  },
+  "result_artifact": {
+    "path": "results/core_triage_experiment.json",
+    "sha256": "33c7099f37fd60d5ef016908556dd654edfbf881a9892b8ba9fd245fd56a2bda",
+    "policy_count": 5
+  },
+  "frozen_trust_config": {
+    "path": "trust_frozen_config.json",
+    "sha256": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  },
+  "project_manifest": {
+    "path": "results/run_manifest.json",
+    "sha256": "083ed0db3917b24740f7cae78e932d6b5013618cbe54d15fe368a59b894a48da"
+  }
+}

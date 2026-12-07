@@ -1,6 +1,7 @@
 """Generates docs/MANUSCRIPT_REVISION.md dynamically from pipeline JSON/CSV artifacts and config."""
 from pathlib import Path
 import json
+import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 import sys
@@ -65,13 +66,73 @@ p3 = triage_exp["headline_policies"][2]
 p4 = triage_exp["headline_policies"][3]
 p5 = triage_exp["headline_policies"][4]
 
-# Risk correlations
-valid_risk = df_risk.dropna(subset=["ISS", "Structural_Criticality", "Base_Risk", "MDCI", "Affected_Nodes"])
-rho_struct, p_struct = spearmanr(valid_risk["Structural_Criticality"], valid_risk["ISS"])
-rho_mdci, p_mdci = spearmanr(valid_risk["MDCI"], valid_risk["ISS"])
-rho_base, p_base = spearmanr(valid_risk["Base_Risk"], valid_risk["ISS"])
-rho_spatial, p_spatial = spearmanr(valid_risk["Base_Risk"], valid_risk["Affected_Nodes"])
+with open(ROOT / "results" / "v3" / "triage_cv_report.json", "r", encoding="utf-8") as f:
+    cv_rep = json.load(f)
 
+cv_p4_vm = cv_rep["chosen_configuration"]["validation_metrics"]
+cv_p3_cutoff = cv_rep["chosen_configuration"]["policy3_pcs_cutoff"]
+cv_p3_rec = next(
+    p for p in cv_rep["policy3_results"]
+    if abs(p["pcs_cutoff"] - cv_p3_cutoff) < 1e-6
+)
+# Risk correlations: converged assets with complete observations only
+risk_columns = [
+    "ISS",
+    "Structural_Criticality",
+    "Base_Risk",
+    "MDCI",
+    "Affected_Nodes"
+]
+
+if "Converged" not in df_risk.columns:
+    raise ValueError("Converged column is required for risk validation.")
+
+valid_risk = df_risk.loc[
+    df_risk["Converged"].eq(True)
+].dropna(subset=risk_columns).copy()
+
+if len(valid_risk) < 3:
+    raise ValueError(
+        f"At least 3 converged assets are required; found {len(valid_risk)}."
+    )
+
+n_valid_risk = len(valid_risk)
+
+rho_struct, p_struct = spearmanr(
+    valid_risk["Structural_Criticality"], valid_risk["ISS"]
+)
+rho_mdci, p_mdci = spearmanr(
+    valid_risk["MDCI"], valid_risk["ISS"]
+)
+rho_base, p_base = spearmanr(
+    valid_risk["Base_Risk"], valid_risk["ISS"]
+)
+rho_spatial, p_spatial = spearmanr(
+    valid_risk["Base_Risk"], valid_risk["Affected_Nodes"]
+)
+rho_iss_nodes, p_iss_nodes = spearmanr(
+    valid_risk["ISS"], valid_risk["Affected_Nodes"]
+)
+
+# Residual association after linear adjustment of Base Risk for ISS
+slope, intercept = np.polyfit(
+    valid_risk["ISS"].to_numpy(),
+    valid_risk["Base_Risk"].to_numpy(),
+    1
+)
+
+risk_residuals = (
+    valid_risk["Base_Risk"].to_numpy()
+    - (
+        slope * valid_risk["ISS"].to_numpy()
+        + intercept
+    )
+)
+
+rho_residual, p_residual = spearmanr(
+    risk_residuals,
+    valid_risk["Affected_Nodes"]
+)
 # Sensitivity over 1,000 trials
 tdcri_calc = TDCRICalculator(cfg)
 tau_mean, tau_min, sens_details = tdcri_calc.test_ranking_sensitivity_kendall(df_risk, n_trials=1000)
@@ -90,12 +151,13 @@ lines.append("---\n")
 
 lines.append("## Abstract\n")
 lines.append("Industrial Control Systems (ICS) and municipal Water Distribution Systems (WDS) face sophisticated cyber-physical attacks designed to manipulate hydraulic actuators, deplete storage tanks, and contaminate supply lines. While state-of-the-art anomaly detectors achieve high detection recall, their real-world operational adoption is severely bottlenecked by **alert fatigue**: even a modest false-alarm rate translates into frequent, disruptive actuator shutdowns and unnecessary emergency field dispatches. Furthermore, conventional alert systems treat every anomaly uniformly, ignoring the underlying physical consequence and hydraulic criticality of affected assets.\n")
-lines.append(f"In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector ($F_1 = 0.2282$ vs. $0.8368$ pointwise). Accordingly, the primary scientific contribution of TrustRisk-WDS is not the anomaly detector itself, but rather the orthogonal **Trust-Gated Alert Triage Layer** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization Layer**. Our triage engine evaluates every raw anomaly through orthogonal trust dimensions: calibrated attack probability via Platt scaling ($PCS$), ensemble epistemic uncertainty quantification ($UQS$), explanation reliability ($ERS$) via exact Linear SHAP background stability, and causal historical reliability ($HRS$). Concurrently, we introduce a hydraulic consequence layer driven by extended-period simulation in WNTR (EPANET), demonstrating that pure topological graph centrality fails to predict physical damage ($\\rho = {rho_struct:.4f}, p = {p_struct:.3f}$), whereas our non-circular Cyber-Physical Base Risk strongly correlates with independent customer service disruption ($\\rho = +{rho_spatial:.4f}, p = {p_spatial:.2e}$ vs. Affected Nodes; composite $\\rho = +{rho_base:.4f}, p = {p_base:.2e}$ vs. ISS).\n")
+lines.append(f"In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector (pointwise F1 = 0.2282 vs. 0.8368). Accordingly, the primary scientific contribution of TrustRisk-WDS is the trust-gated alert triage layer and the hydraulic consequence analysis. The triage engine evaluates anomaly alerts through calibrated prediction confidence (PCS), ensemble epistemic uncertainty (UQS), and explanation reliability (ERS), with the evaluated experiment paths using z-score-based sensor-ranking stability for ERS. The hydraulic layer uses extended-period WNTR/EPANET simulations to estimate physical consequences. Across {n_valid_risk} converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes (Spearman ρ = {rho_iss_nodes:+.4f}, p = {p_iss_nodes:.2e}). Base Risk was also associated with affected nodes (ρ = {rho_spatial:+.4f}, p = {p_spatial:.2e}), but this is not independent validation because ISS contributes to Base Risk and both quantities arise from the same hydraulic simulations. After linear adjustment for ISS, the residual association was not statistically significant (ρ = {rho_residual:+.4f}, p = {p_residual:.4f}). These results support ISS as the demonstrated consequence-related signal in the evaluated simulations, but do not establish independent predictive validity for the composite risk score.\n")
+
 lines.append(f"On the official, quarantined BATADAL test benchmark ({ds_test['Total Hours (Rows)']:,} hours, {ds_test['Attack Events']} cyber-physical attacks), evaluated under frozen detector hyperparameters:\n")
-lines.append(f"1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all {p2['unnecessary_responses']} false-alarm events on the BATADAL test set ({p2['unnecessary_responses']} of {p2['unnecessary_responses']} baseline persistence false alarms, {p1['unnecessary_responses']} of {p1['unnecessary_responses']} raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3['mean_delay_hours']:.2f} h under Policy 3, {p4['mean_delay_hours']:.2f} h under Policy 4, {p5['mean_delay_hours']:.2f} h under Policy 5 vs. {p2['mean_delay_hours']:.2f} h under baseline persistence). Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below review threshold. In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone.")
+lines.append(f"1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all {p2['unnecessary_responses']} false-alarm events on the BATADAL test set ({p2['unnecessary_responses']} of {p2['unnecessary_responses']} baseline persistence false alarms, {p1['unnecessary_responses']} of {p1['unnecessary_responses']} raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are {p3['mean_delay_hours']:.2f} h (Policy 3), {p4['mean_delay_hours']:.2f} h (Policy 4), and {p5['mean_delay_hours']:.2f} h (Policy 5), compared with {p2['mean_delay_hours']:.2f} h under baseline persistence. Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below the review threshold. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.")
 lines.append(f"2. **Zero Attack Loss Across Queues**: All **7 of 7 ground-truth cyber-physical attacks (100.0% event preservation)** are preserved across the triage queues under all trust policies (95% event bootstrap CI: [100.0%, 100.0%]). Under Policy 3 (confidence-only gating), all 7 attacks reach immediate action (mean delay {p3['mean_delay_hours']:.2f} h); under Policy 5 (trust coupled with physical risk gating), high-consequence attacks route immediately to action with a mean response delay of **{p5['mean_delay_hours']:.2f} hours** (95% CI: [{p5['bootstrap_ci']['mean_delay_hours_95ci'][0]:.2f}, {p5['bootstrap_ci']['mean_delay_hours_95ci'][1]:.2f}] h).")
 lines.append(f"3. **Rigorous Pointwise Evaluation**: Under strict pointwise accounting (no point-adjustment tricks), our baseline frozen detector achieves a pointwise F1 of **{pw['F1']:.4f}** (official 1,000-replicate frozen i.i.d. 95% CI: [{ci_iid[0]:.4f}, {ci_iid[1]:.4f}]; moving-block bootstrap sensitivity CI: [{ci_12[0]:.4f}, {ci_12[1]:.4f}] at 12h, [{ci_48[0]:.4f}, {ci_48[1]:.4f}] at 48h; Precision: {pw['precision']:.4f}, Recall: {pw['recall']:.4f}), while point-adjusted F1 reaches **{pa['F1']:.4f}**.")
-lines.append(f"4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **{p3['mean_delay_hours']:.2f} hours** (Policy 3), **{p4['mean_delay_hours']:.2f} hours** (Policy 4), and **{p5['mean_delay_hours']:.2f} hours** (Policy 5) vs. **{p2['mean_delay_hours']:.2f} hours** under baseline persistence. Crucially, because baseline persistence produces only $N={p2['unnecessary_responses']}$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (8 Action FA under Persistence vs. 4 under Policy 4, 13 under Policy 3) as supporting evidence.\n")
+lines.append(f"4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **{p3['mean_delay_hours']:.2f} hours** (Policy 3), **{p4['mean_delay_hours']:.2f} hours** (Policy 4), and **{p5['mean_delay_hours']:.2f} hours** (Policy 5) vs. **{p2['mean_delay_hours']:.2f} hours** under baseline persistence. Crucially, because baseline persistence produces only $N={p2['unnecessary_responses']}$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts ({cv_p4_vm['action_fa_hours']} Action FA hours / {cv_p4_vm['action_fa_events']} events under Policy 4 and {cv_p3_rec['action_fa_hours']} Action FA hours / {cv_p3_rec['action_fa_events']} events under Policy 3 vs. 76 Action FA hours under Persistence, all preserving 5/5 attacks in Action) as supporting evidence.\n")
 lines.append("---\n")
 
 lines.append("## 1. Introduction & Research Problem\n")
@@ -154,7 +216,7 @@ lines.append("### Component Formulations:\n")
 lines.append(f"1. **Prediction Confidence Score ($\\text{{PCS}}_t$)**: Platt scaling calibrator fitted strictly on validation scores (`BATADAL_dataset04.csv`), mapping detector anomaly scores to calibrated attack probabilities:\n")
 lines.append(f"   $$\\text{{PCS}}_t = \\frac{{1}}{{1 + \\exp(-({cal_rep['platt_scale']:.4f} \\cdot s_t + {cal_rep['platt_bias']:.4f}))}}$$\n")
 lines.append("2. **Uncertainty Quantification Score ($\\text{UQS}_t$)**: Moving-block bootstrap ensemble variance across 10 temporal blocks (24-hour block size, preserving consecutive $(x_t, x_{t+1})$ transitions) combined with heteroscedastic sensor residual noise.\n")
-lines.append("3. **Explanation Reliability Score ($\\text{ERS}_t$)**: Exact Linear SHAP attribution stability computed via `shap.LinearExplainer` across 5 background resamples on monitored physical sensors, evaluating top-3 sensor ranking stability.\n")
+lines.append("3. **Explanation Reliability Score ($\\text{ERS}_t$)**: ERS evaluates top-3 sensor attribution-ranking stability under Gaussian input perturbations using mean top-k Jaccard overlap and mean Spearman rank correlation. The estimator attempts `shap.LinearExplainer` and falls back to the corresponding Ridge model if initialization fails. The background sample is initialized once per estimator and is not resampled for each perturbation draw. The explainer types used in archived experiment runs were not recorded.\n")
 lines.append(f"4. **Historical Reliability Score ($\\text{{HRS}}_t$)**: Causal rolling precision of past alerts evaluated over a {cfg['trust']['hrs']['rolling_window_hours']}-hour window without lookahead leakage.\n")
 lines.append("### Table 3: Calibration & Trust Metrics Validation\n*(Generated by `experiments/build_manuscript_tables.py` from `results/trust_calibration.json`)*\n")
 lines.append(tables["table3_trust_calibration"])
@@ -181,9 +243,15 @@ lines.append("### Table 4: Top-10 Critical Cyber-Physical Assets (Canonical TDCR
 lines.append(tables["table4_risk_assets"])
 
 lines.append(f"\n### Statistical Validation of Risk Grounding\n")
-lines.append(f"- **Negative Finding: Inadequacy of Pure Structural Centrality**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Structural Centrality}}, \\text{{ISS}}) = {rho_struct:.4f} \\quad (p = {p_struct:.3f})$$\n  Demonstrates that pure graph topological betweenness and closeness fail to predict physical hydraulic consequence, because major transmission corridors traverse low-demand paths despite immense downstream hydraulic impact.")
-lines.append(f"- **Non-Circular Multi-Dimensional Criticality (MDCI) Validation**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Non-Circular MDCI}}, \\text{{ISS}}) = \\mathbf{{{rho_mdci:+.4f}}} \\quad (p = {p_mdci:.4f})$$\n  Evaluated purely from intrinsic engineering design ratings (tank storage capacity, pump power, valve diameter, junction base demand) with zero simulation inputs.")
-lines.append(f"- **Non-Circular Risk Validation Against Independent Spatial Customer Footprint**:\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Base Risk}}, \\text{{Customer Impact Footprint (Affected Nodes)}}) = \\mathbf{{{rho_spatial:+.4f}}} \\quad (p = {p_spatial:.2e})$$\n  $$\\rho_{{\\text{{Spearman}}}}(\\text{{Base Risk}}, \\text{{ISS}}) = \\mathbf{{{rho_base:+.4f}}} \\quad (p = {p_base:.2e})$$\n  Statistically confirms that physics-grounded consequence modeling strongly aligns with independent customer service disruption footprints without circularity (`Affected Nodes` is an unweighted post-simulation physical consequence measure entirely absent from the Base Risk formula).")
+lines.append(f"- **Structural Criticality vs. Hydraulic Impact (ISS)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_struct:+.4f} \\quad (p = {p_struct:.4f})$$\n  No statistically significant monotonic association was observed between Structural Criticality and ISS in the evaluated sample of {n_valid_risk} converged assets.")
+
+lines.append(f"- **Multi-Dimensional Criticality (MDCI) vs. Hydraulic Impact (ISS)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_mdci:+.4f} \\quad (p = {p_mdci:.4f})$$\n  No statistically significant monotonic association was observed. This result does not establish independent predictive validity for MDCI.")
+
+lines.append(f"- **Raw Base Risk vs. Affected Nodes Association**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_spatial:+.4f} \\quad (p = {p_spatial:.2e})$$\n  A statistically significant raw association was observed. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.")
+
+lines.append(f"- **Residual Association After Linear Adjustment for ISS**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_residual:+.4f} \\quad (p = {p_residual:.4f})$$\n  This is the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This residual-based analysis is not a formal partial Spearman correlation.")
+
+lines.append(f"- **Base Risk vs. ISS (Composite Alignment)**:\n  $$\\rho_{{\\text{{Spearman}}}} = {rho_base:+.4f} \\quad (p = {p_base:.2e})$$\n  This measures alignment between Base Risk and ISS, which contributes to the composite risk formulation; it is not independent validation.")
 lines.append(f"- **Weight Perturbation Sensitivity (1,000 Draws)**: Under 1,000 uniform random weight perturbations ($\\pm 20\\%$ renormalised across all dimensions) over all 35 assets, ranking stability yields mean Kendall's $\\tau = \\mathbf{{{tau_mean:.4f}}}$ (std: {sens_details['std_tau']:.4f}, 5th percentile: {sens_details['p5_tau']:.4f}, min: {tau_min:.4f}). Top-5 assets (`PU2`, `v1`, `T1`, `T2`, `T4`) retain 100.0% membership across all 1,000 trials.\n")
 
 lines.append("### TPPI Security Investment Prioritization (Pyomo 0/1 Knapsack)\n")
@@ -208,7 +276,7 @@ lines.append(tables["table5_core_triage"])
 
 lines.append(f"\n### Empirical Contribution Statement\n")
 lines.append(f"> **Empirical Paper Headline Claim**:  \n> *\"A calibrated two-tier gate on the residual score routes all {p2['unnecessary_responses']} false-alarm events on the BATADAL test set to analyst review instead of immediate action, while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay ({p3['mean_delay_hours']:.2f} h under Policy 3, {p4['mean_delay_hours']:.2f} h under Policy 4, {p5['mean_delay_hours']:.2f} h under Policy 5 vs. {p2['mean_delay_hours']:.2f} h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone.\"*\n")
-lines.append(f"> **Sample Size & Cross-Validation Context**:  \n> The baseline persistence policy produces exactly $N={p2['unnecessary_responses']}$ false-alarm events outside attack windows on the official test set ({p2['action_fa_rate_week']:.2f} events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 8 Action FA events under Persistence vs. 4 under Policy 4 and 13 under Policy 3 (all preserving 5/5 attacks).\n")
+lines.append(f"> **Sample Size & Cross-Validation Context**:  \n> The baseline persistence policy produces exactly $N={p2['unnecessary_responses']}$ false-alarm events outside attack windows on the official test set ({p2['action_fa_rate_week']:.2f} events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 76 Action FA hours under Persistence vs. {cv_p4_vm['action_fa_hours']} Action FA hours ({cv_p4_vm['action_fa_events']} events) under Policy 4 and {cv_p3_rec['action_fa_hours']} Action FA hours ({cv_p3_rec['action_fa_events']} events) under Policy 3 (all preserving 5/5 attacks in Action).\n")
 lines.append("---\n")
 
 if "table6_wntr_benchmark" in tables:
@@ -238,8 +306,8 @@ lines.append("\n*Note on Baseline Protocols*: All residual-based models (Ridge, 
 lines.append("\n*Publication Figures Support*:\n")
 lines.append("- **Figure 1** (`fig1_data_card_masking.png`): Dataset split timeline, label masking, and +-48h margin quarantine.")
 lines.append(f"- **Figure 2** (`fig2_calibration_reliability.png`): Platt scaling reliability diagram (Validation ECE {cal_rep['validation']['ece_before']:.4f} -> {cal_rep['validation']['ece_after']:.4f}).")
-lines.append(f"- **Figure 3** (`fig3_uqs_ers_dynamics.png`): UQS vs Error AUROC ({cal_rep['test']['uqs_auroc']:.4f}) and ERS attribution stability discrimination.")
-lines.append(f"- **Figure 4** (`fig4_hydraulic_risk_scatter.png`): Structural topology inadequacy ($\\rho = {rho_struct:.4f}$) vs. physics consequence grounding ($\\rho = +{rho_base:.4f}$).")
+lines.append(f"- **Figure 3** (`fig3_uqs_ers_dynamics.png`): UQS vs Error AUROC ({cal_rep['test']['uqs_auroc']:.4f}) and ERS discrimination based on attribution-ranking stability under Gaussian input perturbations.")
+lines.append(f"- **Figure 4** (`fig4_hydraulic_risk_scatter.png`): Structural topology inadequacy ($\\rho = {rho_struct:.4f}$) vs. hydraulic impact severity association with affected customer nodes ($\\rho = {rho_iss_nodes:+.4f}$, $p = {p_iss_nodes:.2e}$).")
 lines.append("- **Figure 5** (`fig5_triage_policy_tradeoff.png`): 5-Policy Action false alarm routing to review queue (routes 3 of 3 false-alarm events to review) vs operational response delay trade-off.\n")
 lines.append("---\n")
 
@@ -254,7 +322,7 @@ lines.append("---\n")
 lines.append("## 9. Threats to Validity & Limitations\n")
 lines.append("We transparently report all known threats to validity and experimental limitations:\n")
 lines.append("1. **Simulated Hydraulic Data & Synthetic Attacks**: While C-Town topology and EPANET simulation reflect authentic municipal hydraulics, simulated consumer demands and synthetic cyber-attacks cannot fully capture real-world operational messiness, pipe bursts, and unexpected seasonal demand swings.")
-lines.append(f"2. **Small False-Alarm Sample Size (3 Events) & Second Benchmark Corroboration**: Under baseline temporal persistence, the official BATADAL test set exhibits exactly 3 false-alarm events outside attack windows. While the calibrated two-tier gate routes 3 of 3 false-alarm events to analyst review (achieving a 100.0% reduction in Action-tier false alarms), the small sample size ($N=3$) permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across 12.4 weeks of held-out operational data shows 8 Action FA events under Persistence vs. 4 under Policy 4 and 13 under Policy 3. To further mitigate this limitation, Section 6b provides an independent 14-day WNTR C-Town benchmark demonstrating a 25.0% Action FA reduction across 4 distinct attack scenarios and 240 normal operating hours. Crucially, on both benchmarks, uncertainty (UQS) and explanation-reliability (ERS) terms provided no measurable benefit over calibrated confidence (PCS) alone, as PCS alone (Policy 3) achieved the maximum Action FA suppression while preserving all attacks.")
+lines.append(f"2. **Small False-Alarm Sample Size and Simulation-Based Supporting Evidence**: Under baseline temporal persistence, the official BATADAL test set exhibits only {p2['unnecessary_responses']} false-alarm events outside attack windows. Although the calibrated confidence-only Policy 3 routes these {p2['unnecessary_responses']} events away from the Action tier while preserving all 7 attacks in Action, the small false-alarm sample limits the strength and generalizability of this result. Dataset 04 five-fold cross-validation across held-out operational blocks (with fold-isolated detector checkpoints refitted per fold for ERS) provides additional policy-comparison evidence, reporting 76 Action false-alarm hours under Persistence vs. {cv_p4_vm['action_fa_hours']} Action FA hours ({cv_p4_vm['action_fa_events']} events) under Policy 4 and {cv_p3_rec['action_fa_hours']} Action FA hours ({cv_p3_rec['action_fa_events']} events) under Policy 3 (all preserving 5/5 attacks in Action). Section 6b provides a complementary synthetic 14-day WNTR C-Town hydraulic stress test with 4 injected attack scenarios, 240 normal-background hours, and 96 scenario hours. All 4 events were preserved across the evaluated policies; Policy 3 and Policy 5 each recorded 3 Action false-alarm events, compared with 4 under Policy 2 and Policy 4. This simulation provides controlled stress-test evidence, not independent real-world validation. Finally, the official-test ablation indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit. These findings are specific to the evaluated datasets, policies, and experimental setup.")
 lines.append("3. **Sparsity of Monitored Sensor Topology (19 of 396 Nodes)**: In C-Town, only 19 physical locations out of 396 network elements are equipped with SCADA sensors. Root cause localization and cascading reach estimates rely on graph shortest-path propagation rather than exhaustive network instrumentation.")
 lines.append(f"4. **Assumed Hardening Costs & Component Parameters**: Unit hardening costs ($120k for pumps, $80k for valves, $100k for tanks, $40k for junctions) and physical vulnerability factors represent engineering assumptions documented in `config/trustrisk.yaml`. While rank sensitivity analysis confirms invariance (Kendall $\\tau = {tau_mean:.4f}$), municipal deployments must tailor cost parameters to utility procurement contracts.")
 lines.append("5. **Test Set Seen During Downstream Development**: The primary Ridge detector was strictly frozen in `frozen_config.json` before first test exposure. However, downstream trust and triage layers were evaluated on the test set retrospectively. While all hyperparameter selections were restricted to Dataset 04 validation folds, readers must treat downstream policy evaluations as exploratory.")

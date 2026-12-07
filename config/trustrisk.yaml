@@ -76,9 +76,10 @@ trust:
     w3: 0.15
     w4: 0.15
     # 3-term weights (empirically selected on dataset04 validation folds via experiments/run_triage_cv.py)
-    w_pcs_3term: 0.30
-    w_uqs_3term: 0.40
-    w_ers_3term: 0.30
+    w_pcs_3term: 0.40
+    w_uqs_3term: 0.50
+    w_ers_3term: 0.10
+    action_threshold: 0.70
   ati_bands:
     # Action Triage Index operational bands (selected on dataset04 validation folds via experiments/run_triage_cv.py)
     action_threshold: 0.85   # TS >= 0.85: Action tier (automated SCADA interlock)

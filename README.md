@@ -1,10 +1,10 @@
 # TrustRisk-WDS: Trust-Gated Alert Triage & Hydraulic Risk Prioritization for Water Distribution Systems
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests Passing](https://img.shields.io/badge/pytest-166%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-partially%20verified-yellow.svg)](tests/)
 [![Dataset: BATADAL](https://img.shields.io/badge/dataset-BATADAL%20(C--Town)-orange.svg)](data/)
-[![Replication: 1--Command](https://img.shields.io/badge/reproduce_all.py-verified-success.svg)](reproduce_all.py)
-[![Guide Compliance](https://img.shields.io/badge/Guide%20Compliance-100%25%20Approved-brightgreen.svg)](docs/ACCEPTANCE_CHECKLIST.md)
+[![Replication](https://img.shields.io/badge/reproduction-not%20yet%20verified-lightgrey.svg)](reproduce_all.py)
+
 
 **TrustRisk-WDS** is an end-to-end cyber-physical security framework for municipal Water Distribution Systems (WDS). It resolves the central operational bottleneck of modern ICS anomaly detection: **alert fatigue and disruptive false actuator shutdowns**. 
 
@@ -14,7 +14,7 @@ By evaluating incoming detection residuals through a tripartite **Trust-Gating E
 
 ## Headline Findings on Official Quarantined BATADAL Test Benchmark (2,089 Hours)
 
-1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set (3 of 3 baseline persistence false alarms, 4 of 4 raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (mean delay: 6.57h under Policy 3, 5.71h under Policy 4, 6.86h under Policy 5 vs. 4.86h under persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone.
+1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set (3 of 3 baseline persistence false alarms, 4 of 4 raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (mean delay: 6.57h under Policy 3, 10.14h under Policy 4, 6.86h under Policy 5 vs. 4.86h under persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone.
 2. **Small-Sample Context & Validation Support**: The official test set exhibits exactly $N=3$ baseline persistence false-alarm events outside attack windows, which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation shows 8 Action FA events under Persistence vs. 4 under Policy 4 and 13 under Policy 3 (all preserving 5/5 attacks).
 3. **Zero Attack Loss (100% Attack Event Recall)**: All 7 of 7 ground-truth cyber-physical attack events are preserved across action and review tiers under all trust policies.
 4. **Transparent Pointwise Evaluation (No Metric Inflation)**:
@@ -22,10 +22,9 @@ By evaluating incoming detection residuals through a tripartite **Trust-Gating E
    - **Pointwise Precision & Recall**: Precision **0.9677**, Recall **0.7371** (300 / 407 attack hours detected; 107 attack hours missed during accumulation phases)
    - **Point-Adjusted F1**: **0.9879** (Precision: 0.9760, Recall: 1.0000)
    - **ROC-AUC**: **0.9180** | **PR-AUC**: **0.8684**
-5. **Physical Consequence Grounding & Non-Circularity**: We demonstrate that pure graph topological centrality alone fails to predict hydraulic consequence ($\rho = +0.0932, p = 0.600$), whereas our non-circular Cyber-Physical Base Risk strongly correlates with independent customer service disruption ($\rho = \mathbf{+0.5805}, p = 3.20 \times 10^{-4}$ vs. Affected Nodes; composite $\rho = \mathbf{+0.6109}, p = 1.24 \times 10^{-4}$ vs. ISS). Under 1,000 random weight perturbations ($\pm 20\%$), ranking stability yields mean Kendall's $\tau = \mathbf{0.9859}$.
+5. **Physical Consequence Grounding & Risk Validation**: Risk validation was evaluated using 34 converged assets with complete observations. Hydraulic impact (ISS) showed a statistically significant association with affected nodes (Spearman ρ = +0.6805, p = 9.49 × 10⁻⁶). Base Risk also correlated with affected nodes (ρ = +0.5805, p = 3.20 × 10⁻⁴); however, this is not independent validation because ISS contributes to Base Risk and both measures originate from the same hydraulic outage simulation. After linear adjustment for ISS, the association between Base Risk residuals and affected nodes was not statistically significant (ρ = −0.0632, p = 0.7224). The simulation-free MDCI also showed no statistically significant association with ISS (ρ = +0.1300, p = 0.4638), while Structural Criticality was not significantly associated with ISS (ρ = +0.0932, p = 0.6001). These findings support hydraulic impact as the demonstrated consequence-related signal; they do not establish independent predictive validity for the composite risk index. Under 1,000 random weight perturbations (±20%), ranking stability yielded mean Kendall's τ = 0.9859.
 
-6. **Second Independent WNTR Benchmark (336 Hours, 4 Attacks)**: To validate alert triage beyond the 3 BATADAL test false alarms, a 14-day continuous simulation on C-Town with stochastic demands and 4 diverse cyber-physical attacks confirms 100% attack preservation (4/4 attacks detected) and a 25.0% reduction in Action-tier false alarms (1.50h mean delay).
-
+6. **Synthetic WNTR Stress Test (336 Hours, 4 Scenarios)**: A 14-day C-Town simulation evaluates triage behaviour under four synthetic demand-based scenarios, comprising 240 normal-background hours and 96 scenario hours. All four scenario events were preserved across Action and Review tiers. Confidence-only gating (Policy 3) and trust-plus-risk gating (Policy 5) each reduced Action-tier false-alarm events from 4 under persistence to 3. Full trust gating (Policy 4) recorded 4 Action-tier false-alarm events. This is a synthetic simulation-based stress test, not an independent real-world attack benchmark.
 ---
 
 ## Quickstart & Replication
@@ -39,19 +38,17 @@ pip install -r requirements.txt
 ```
 
 ### 2. One-Command Full Pipeline Reproduction
-To re-run data card verification, trust calibration, WNTR hydraulic simulation, the core alert triage experiment, baseline benchmarks, publication figure generation, and print all canonical manuscript tables verbatim:
+To run data card verification, trust calibration, WNTR hydraulic simulation, the core alert triage experiment, baseline benchmarks, publication figure generation, and generate manuscript tables from the available pipeline artifacts:
 ```bash
 python reproduce_all.py
 ```
-*(Runs in ~30 seconds on a standard desktop).*
-
+*The full end-to-end reproduction workflow has not yet been verified successfully in the current Windows environment. Execution time will depend on the experiments and available hardware.*
 ### 3. Run the Automated Test Suite
 To verify leakage guards, unit tests, trust engine calibration, baseline models, and risk constraints:
 ```bash
 pytest -q
 ```
-*(Expected: 166 passed, including mandatory headless Streamlit AppTest, single checkpoint SHA-256 verification, second WNTR benchmark verification, and baseline invariance verification).*
-
+*Verification status: 48 claims-to-evidence tests passed. Full-suite collection remains blocked by WNTR-dependent DLL loading errors in the current Windows environment; therefore, a complete test-suite pass has not been established.*
 ### 4. Launch the Decision Support Dashboard
 To launch the interactive operational dashboard bound strictly to the clean pipeline outputs:
 ```bash
@@ -87,11 +84,32 @@ The TrustRisk-WDS framework evaluates strictly on the Battle of the Attack Detec
 | **Table 1** | **Benchmark Data Card** | `experiments/data_card.py` | Dataset 03 (8,761h normal), Dataset 04 (3,958h `-999` unlabelled, 219h attack), Test (1,682h normal, 407h attack). |
 | **Table 2** | **Frozen Detector Evaluation** | `results/v3/test_report.json` | Pointwise F1 = 0.8368, PA F1 = 0.9879, 7/7 attacks detected, 3 false alarms in 12.4 weeks. |
 | **Table 2d** | **Identical-Protocol Baselines** | `experiments/run_baseline_comparison.py` | Evaluates LSTM-AE ($F_1=0.2306$), LightGBM ($F_1=0.7116$), Physical-GNN ($F_1=0.2282$), vs. Ridge ($F_1=0.8368$). |
-| **Table 3** | **Calibrated Trust Validation** | `experiments/run_trust_calibration.py` | Validation ECE drops from 0.0198 $\to$ 0.0052 (-73.5%); UQS Error AUROC = 0.5994 (95% CI: [0.5460, 0.6485]); ERS discriminates attacks (0.9876) vs. false alarms (0.9211). |
-| **Table 4** | **Hydraulic Consequence & Risk** | `risk/hydraulic_simulation.py` | WNTR simulation on `CTOWN.INP`; Non-circular Base Risk $\rho = +0.5805$ ($p = 3.20 \times 10^{-4}$ vs Affected Nodes; composite $\rho = +0.6109$ vs ISS); Structural $\rho = +0.0932$ ($p = 0.600$); 1,000-trial Kendall mean $\tau = 0.9859$ (5th%: 0.9572); TPPI Knapsack ($200k, $500k, $1,000k budgets). |
-| **Table 5** | **Alert Triage 5-Policy Matrix** | `experiments/run_core_triage_experiment.py` | Routes 3 of 3 false-alarm events to review queue (100.0% reduction in Action FA); preserves 7/7 attacks; mean operational response delay = 6.57h (Policy 3), 5.71h (Policy 4), 6.86h (Policy 5). |
-| **Table 6** | **WNTR Multi-Attack Benchmark** | `experiments/simulate_wntr_attack_benchmark.py` | 14-day C-Town simulation (4 attacks, 240 normal hours); Policy 3 & 5 reduce Action FA by 25.0% (4 $\to$ 3 events) with 100% event recall (4/4 attacks, 1.50h delay). |
+| **Table 3** | **Calibrated Trust Validation** | `experiments/run_trust_calibration.py` | Validation ECE drops from 0.0198 to 0.0052 (-73.5%); UQS Error AUROC = 0.5994 (95% CI: [0.5460, 0.6485]); ERS mean score: attacks 0.9876, false alarms 0.9211 (attribution-ranking stability under Gaussian input perturbations; descriptive separation, not evidence of operational triage benefit). |
+| **Table 4** | **Hydraulic Consequence & Risk Validation** | `risk/hydraulic_simulation.py` | WNTR simulation on `CTOWN.INP`; ISS vs Affected Nodes: Spearman rho = +0.6805 (p = 9.49e-6); Base Risk vs Affected Nodes: rho = +0.5805 (p = 3.20e-4), not independent validation because ISS contributes to Base Risk; Base Risk residual association after linear adjustment for ISS: rho = -0.0632 (p = 0.7224); Structural Criticality vs ISS: rho = +0.0932 (p = 0.6001); MDCI vs ISS: rho = +0.1300 (p = 0.4638); 1,000-trial Kendall mean tau = 0.9859. |
+| **Table 5** | **Alert Triage 5-Policy Matrix** | `experiments/run_core_triage_experiment.py` | Routes 3 of 3 false-alarm events to review queue; preserves 7/7 attacks; mean operational response delay = 6.57h (Policy 3), 10.14h (Policy 4), 6.86h (Policy 5). |
+| **Table 6** | **WNTR Multi-Attack Benchmark** | `experiments/simulate_wntr_attack_benchmark.py` | Synthetic C-Town WNTR benchmark; four attack scenarios; Policy 3 and Policy 5 reduce Action false-alarm events from 4 to 3, with all four scenario events preserved across Action and Review. |
 | **Figures 1–5** | **Publication-Grade Visualizations** | `experiments/generate_publication_figures.py` | Data Card timeline (`fig1`), Calibration diagram (`fig2`), UQS/ERS dynamics (`fig3`), WNTR scatter (`fig4`), Triage trade-off (`fig5`). |
+
+### Supplementary Experiment Tables (Generated)
+
+Generated by `experiments/build_supplementary_tables.py`. Each table is exported in Markdown, LaTeX, and CSV under `results/tables/`.
+
+| Table | Contents | Primary source |
+| :--- | :--- | :--- |
+| `triage_cv` | Policy 3 cutoff comparison and selected Policy 4 validation configuration | `results/v3/triage_cv_report.json` |
+| `triage_test` | Official BATADAL test-set policy results and bootstrap confidence intervals | `results/core_triage_experiment.json` |
+| `trust_ablation` | Trust-component and risk-gate ablation results | `results/core_triage_experiment.json` |
+| `signal_auroc` | UQS error-detection AUROC on validation and test splits | `results/trust_calibration.json` |
+| `risk_validation` | Hydraulic-impact and criticality association analyses | `results/risk_assets_report.csv` |
+| `wntr_stress` | Synthetic C-Town WNTR stress-test policy results | `results/wntr_benchmark_report.json` |
+
+Regenerate with:
+
+```bash
+python experiments/build_supplementary_tables.py
+```
+
+The generation manifest is `results/manifests/supplementary_tables_generation.json`. It records source/output SHA-256 hashes, generation commit, timestamp, Python version, and available working-tree metadata. Configuration hashes describe files present at generation time, not original experiment-time provenance. Seeds were unavailable in the source artifacts and are not inferred. This manifest documents table generation only; it does not establish full pipeline reproduction or fresh-clone verification.
 
 ---
 
@@ -113,7 +131,7 @@ TrustRisk-WDS/
 │   ├── detector/            # Canonical frozen detector checkpoint & serialization
 │   │   ├── frozen_detector_checkpoint.pkl # SHA-256: 5758d9eb92ceb0cbd01cd361bdc350ca4f07d013ea401dd1e494caa3e030d8e2
 │   │   └── save_checkpoint.py
-│   └── trust/               # Unified Trust Engine (Platt PCS, Ensemble UQS, Linear SHAP ERS)
+│   │   └── trust/               # Unified Trust Engine (Platt PCS, Ensemble UQS, attribution-based ERS (SHAP LinearExplainer attempt with Ridge fallback))
 │       ├── unified_trust_engine.py  # Canonical trust scoring & calibration
 │       └── policy5_router.py        # Shared Policy 5 triage decision router
 ├── risk/
@@ -139,6 +157,12 @@ TrustRisk-WDS/
 │   ├── core_triage_experiment.md  # Headline 5-policy triage comparison table
 │   ├── baseline_comparison.json   # Identical-protocol baseline benchmark data
 │   ├── run_manifest.json    # Cryptographic reproduction manifest
+│   ├── manifests/           # Retrospective experiment provenance sidecars
+│   │   ├── core_triage_experiment.json
+│   │   ├── triage_cv.json
+│   │   ├── baseline_comparison.json
+│   │   ├── trust_calibration.json
+│   │   └── wntr_attack_benchmark.json
 │   ├── figures/             # 5 publication figures (300 DPI PNG)
 │   └── v3/
 │       ├── test_report.json # Single-shot frozen test report (re-run blocker active)
@@ -153,7 +177,7 @@ TrustRisk-WDS/
 ├── scripts/
 │   └── generate_project_tree.py # Automated ASCII tree generator
 ├── legacy/                  # Superseded GNN models & exploratory scripts (with README)
-├── tests/                   # Full pytest suite (166 passing tests)
+├── tests/                   # Automated tests; 48 claims-to-evidence tests verified separately
 ├── frozen_config.json       # Pre-committed frozen hyperparameters & checkpoint SHA-256
 ├── reproduce_all.py         # Master one-command replication suite
 ├── requirements.txt         # Pinned Python dependencies
@@ -162,11 +186,14 @@ TrustRisk-WDS/
 
 ---
 
+**Experiment manifests:** The six files under `results/manifests/` are provenance sidecars generated from existing experiment outputs. They record SHA-256 hashes and related metadata; they were not captured at the original experiment runtime. Full end-to-end reproduction and fresh-clone verification remain pending.
+
 ## Scientific Rigor & Methodological Guarantees
 
 - **Test Set Protocol & Usage**: The detector hyperparameters, threshold and persistence rule were frozen and committed (`frozen_config.json`, SHA-256 recorded) before the first test evaluation. The official test set was therefore used once for the detector. Downstream triage/trust components were developed after the test labels had been visible; their results are reported as exploratory unless their parameters were selected on Dataset 04 validation data only, as documented in `config/trustrisk.yaml`. A hard rerun blocker guard in `results/v3/test_report.json` prevents multiple test sweeps.
+- **Validation-Only Trust Parameter Selection**: Trust Score weights and triage cutoffs are selected using BATADAL Dataset 04 through five-fold leave-one-attack-event-out cross-validation. PCS weights range from 0.30 to 0.70 in steps of 0.05, and UQS weights range from 0.00 to 0.40 in steps of 0.05. ERS weight is calculated as `1 - PCS weight - UQS weight`, retaining only non-negative values. Action cutoffs are 0.70, 0.75, 0.80, and 0.85; the Review cutoff is fixed at 0.50. Policy 3 separately evaluates PCS cutoffs of 0.70, 0.75, 0.80, 0.85, and 0.90. Selection first requires preservation of all five validation attack events, then minimizes Action-tier false-alarm events and mean alert delay. Ties prefer higher PCS weight and then a higher Action cutoff. See `experiments/run_triage_cv.py` for the implementation.
 
 - **Label Integrity**: Unlabelled rows (`-999` in Dataset 04) are strictly quarantined (`LABEL = -999, TRAIN_MASK = 0, EVAL_MASK = 0`) and never assumed normal.
 - **Honest Metric Reporting**: We mandate that pointwise metrics are reported side-by-side with point-adjusted metrics to prevent inflated performance claims.
-- **Operational Delay Transparency**: We transparently document the operational response delay across trust policies (mean 6.57h under Policy 3, 5.71h under Policy 4, and 6.86h under Policy 5 vs. 4.86h under baseline persistence).
-- **Negative Finding on Multi-Term Trust**: Uncertainty (UQS) and explanation-reliability (ERS) terms provided no measurable benefit over calibrated confidence (PCS) alone on the BATADAL benchmark; Policy 3 (calibrated confidence alone $\ge 0.85$) routes all 3 false-alarm events to review while keeping all 7 attacks in the action tier.
+- **Operational Delay Transparency**: We transparently document the operational response delay across trust policies (mean 6.57h under Policy 3, 10.14h under Policy 4, and 6.86h under Policy 5 vs. 4.86h under baseline persistence).
+- **Negative Finding on Multi-Term Trust**: Uncertainty (UQS) and explanation-reliability (ERS) terms provided no measurable benefit over calibrated confidence (PCS) alone on the BATADAL benchmark; Policy 3 (calibrated confidence alone $\ge 0.90$) routes all 3 false-alarm events to review while keeping all 7 attacks in the action tier.

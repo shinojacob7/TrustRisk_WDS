@@ -1,6 +1,6 @@
-policy,attacks_reaching_action,attacks_review_only,attacks_lost,action_fa_hours,action_fa_events,review_fa_hours,review_fa_events,mean_delay_hours
-Policy 1: Raw Detector Threshold,4,0,0,34,12,0,0,0.0
-Policy 2: Temporal Persistence Smoothing,4,0,0,37,4,0,0,1.5
-Policy 3: Confidence-Only Gating (PCS >= 0.85),3,1,0,16,3,21,4,1.67
-Policy 4: Trust-Gated Triage (Full ATI),3,1,0,4,4,30,11,1.67
-Policy 5: Trust + Risk Gate (ATI x TDCRI),4,0,0,21,3,13,5,1.5
+Policy,Attacks_In_Action,Action_FA_Hours,Action_FA_Events,Review_FA_Events,Mean_Delay_h
+Policy 1: Raw Detector Threshold,4,34,12,0,0.0
+Policy 2: Temporal Persistence Smoothing,4,37,4,0,1.5
+Policy 3: Confidence-Only Gating (PCS >= 0.85),3,16,3,4,1.5
+Policy 4: Trust-Gated Triage (Full ATI),3,4,4,11,1.5
+Policy 5: Trust + Risk Gate (ATI x TDCRI),4,21,3,5,1.5

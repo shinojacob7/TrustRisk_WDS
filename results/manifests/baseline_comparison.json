@@ -1,0 +1,22 @@
+
+{
+  "manifest_version": "1.0",
+  "manifest_type": "retrospective_sidecar",
+  "experiment": "baseline_comparison",
+  "capture_note": "Created retrospectively from existing experiment outputs. This is not a record captured at original experiment runtime.",
+  "git_commit": "34ec26e59c4f76a2774adab6ae7d1b4672d0cce7",
+  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "source_script": {
+    "path": "experiments/run_baseline_comparison.py",
+    "sha256": "dafcb655d87131d0ef9ce6ed859844a261bd57223e9119c782102570f94da24f"
+  },
+  "result_artifact": {
+    "path": "results/baseline_comparison.json",
+    "sha256": "65f4bb3b85489f5739679ae2e9e907ab8c0a7f577ce4840dadc3a24837adabbb"
+  },
+  "project_manifest": {
+    "path": "results/run_manifest.json",
+    "sha256": "083ed0db3917b24740f7cae78e932d6b5013618cbe54d15fe368a59b894a48da"
+  },
+  "methodological_note": "Physical_GNN is explicitly marked legacy_protocol_not_comparable in the source report. Do not treat its metrics as directly comparable to models evaluated under the other protocol."
+}

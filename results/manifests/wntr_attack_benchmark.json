@@ -1,0 +1,57 @@
+{
+  "manifest_version": "1.0",
+  "manifest_type": "retrospective_sidecar",
+  "experiment": "wntr_ctown_synthetic_attack_benchmark",
+  "capture_note": "Created retrospectively from existing experiment outputs. This is not a record captured at original experiment runtime.",
+  "git_commit": "34ec26e59c4f76a2774adab6ae7d1b4672d0cce7",
+  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "source_script": {
+    "path": "experiments/simulate_wntr_attack_benchmark.py",
+    "sha256": "84c02ad404da9c1fcea3f15dc84e96a069bf87feef9a9b488cea96d039fb8dd9"
+  },
+  "input_artifacts": [
+    {
+      "path": "network/epanet/CTOWN.INP",
+      "sha256": "c739e98791f6e4ed0c988a8b769c3da92e2b2729c37c7dc2b4dd4a6c487e2b28"
+    },
+    {
+      "path": "models/detector/frozen_detector_checkpoint.pkl",
+      "sha256": "5758d9eb92ceb0cbd01cd361bdc350ca4f07d013ea401dd1e494caa3e030d8e2"
+    },
+    {
+      "path": "results/trust_calibration.json",
+      "sha256": "7c8802e0a662f8f1e3122671732b8183483f9a6100b9f35e6b1ce68618f2a93e"
+    }
+  ],
+  "result_artifacts": [
+    {
+      "path": "data/raw/WNTR_CTOWN_synthetic_attack_dataset.csv",
+      "sha256": "1570cd486da10d37c3dcf15f6679e016f51dc78c08d0e50581e2da3d9f341018"
+    },
+    {
+      "path": "results/wntr_benchmark_report.json",
+      "sha256": "a7ea992235db3206f20189460dec6a453221165d8b709853d7757513c5a4a5e7"
+    },
+    {
+      "path": "results/wntr_benchmark_report.md",
+      "sha256": "17f63610152862ee6fc15889dddcb4025c987eee3bce7d5f739e669144da5003"
+    },
+    {
+      "path": "results/tables/table6_wntr_benchmark.md",
+      "sha256": "d01264fad5cb5d0fdf65a2f936901991aebd1f26557b5474791e2d8e15ef458b"
+    },
+    {
+      "path": "results/tables/latex/table6_wntr_benchmark.tex",
+      "sha256": "5abe2fea121f3d9c09dbd281a2dbd133ce5b3eb100a2aee250488b8518bccbd2"
+    }
+  ],
+  "frozen_trust_config": {
+    "path": "trust_frozen_config.json",
+    "sha256": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  },
+  "project_manifest": {
+    "path": "results/run_manifest.json",
+    "sha256": "083ed0db3917b24740f7cae78e932d6b5013618cbe54d15fe368a59b894a48da"
+  },
+  "methodological_note": "This is a WNTR-simulated C-Town stress-test benchmark, not independent real-world validation."
+}

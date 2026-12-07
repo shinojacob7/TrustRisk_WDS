@@ -1,10 +1,12 @@
 {
   "run_name": "triage_cv",
-  "commit_hash": "f3125ad23252d01ee62c12905093d6c06ff748e7",
-  "config_sha256": {
-    "trust_frozen_config.json": "bf1822eb7557973569e7d352320f6e2c086b9248100361d48ac84085b9fd4883"
+  "commit": "6097d67a2489e91d3fef8fd63a69f75b27459595",
+  "date": "2026-12-03T15:45:09.302768",
+  "config_checksums": {
+    "experiments/v3_residual/config_v3.json": "d83757fb38423e98"
   },
-  "random_seeds": [],
-  "date": "2026-12-06T23:14:24.835616+05:30",
-  "command": "experiments/run_triage_cv.py"
+  "seeds": {
+    "cv_seed": 42
+  },
+  "command": "python experiments/run_triage_cv.py"
 }

@@ -1,4 +1,9 @@
-Structural & 0.1996 & 0.2577 & 0.1867 \\
-Design-rating & 0.1619 & 0.3604 & 0.0538 \\
-ISS & 0.6805 & 9.494e-06 & -- \\
-Composite & 0.5805 & 0.0003195 & 0.2840 \\
+\toprule
+Association & n & Spearman rho & p-value & Interpretation \\
+\midrule
+ISS vs Affected Nodes & 34 & 0.6805 & 0 & Hydraulic impact association \\
+Base Risk vs Affected Nodes & 34 & 0.5805 & 0.0003 & Not independent: ISS contributes to Base Risk \\
+Base Risk residual vs Affected Nodes & 34 & -0.0632 & 0.7224 & Residual association after linear adjustment for ISS; not partial Spearman \\
+Structural Criticality vs ISS & 34 & 0.0932 & 0.6001 & Association with simulated hydraulic impact \\
+MDCI vs ISS & 34 & 0.13 & 0.4638 & Association with simulated hydraulic impact \\
+\bottomrule
