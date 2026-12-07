@@ -37,18 +37,28 @@ The official test set contains a small number of false-alarm events. Conclusions
 
 **Evidence:** `results/core_triage_experiment.md`; `results/core_triage_experiment.json`; `results/manifests/triage_test.json`.
 
-## 2. Trust Signal Ablation
+## 2. Trust Signal Ablation & Attribution Concentration (ACS)
 
-The updated official test-set ablation reports:
+### Cross-Validation 5-Row Signal Ablation & Per-Signal Separability (Dataset 04, Fold-Isolated ERS)
 
-- Full three-term trust configuration: 7/7 attacks preserved, 3 in Action, 0 Action false-alarm hours, and 10.14-hour mean delay.
-- Ablating PCS: 5/7 attacks preserved, 1 Action false-alarm hour, and 29.43-hour mean delay.
-- Ablating UQS: 7/7 attacks preserved, all 7 in Action, 0 Action false-alarm hours, and 6.57-hour mean delay.
-- Ablating ERS: 3/7 attacks preserved, 0 Action false-alarm hours, and 33.86-hour mean delay.
+Using independent per-variant weight and cutoff re-selection under the pre-registered CV rule (5/5 attacks in Action $\to$ min Action FA hours $\to$ min delay):
 
-These results indicate that PCS and ERS affected attack preservation in the evaluated ablation configuration. UQS showed no demonstrated operational benefit in this test-set ablation. The findings are configuration- and dataset-specific; they do not establish universal importance or irrelevance of any trust signal.
+- **Full Trust (`PCS+UQS+ERS`, 0.4/0.5/0.1, TS $\ge$ 0.70)**: 5/5 in Action, **10 Action FA hours** (10 events), 16.0h mean delay.
+- **Without UQS (`PCS+ERS`, 0.5/0.0/0.5, TS $\ge$ 0.95)**: 5/5 in Action, **24 Action FA hours** (15 events), 9.4h mean delay.
+- **Without ERS (`PCS+UQS`, 0.4/0.6/0.0, TS $\ge$ 0.65)**: 5/5 in Action, **10 Action FA hours** (10 events), 16.0h mean delay (ERS adds no CV reduction beyond PCS+UQS).
+- **PCS Only (`1.0/0.0/0.0`, PCS $\ge$ 0.95)**: 5/5 in Action, **27 Action FA hours** (18 events), 9.4h mean delay.
+- **With ACS (`PCS+UQS+ERS+ACS`, 0.2/0.2/0.3/0.3, TS $\ge$ 0.70)**: 5/5 in Action, **8 Action FA hours** (8 events), 15.2h mean delay.
 
-**Evidence:** `results/core_triage_experiment.md`, Section 4; `results/tables/table5c_component_ablation.md`.
+On pooled CV persistence alarm hours ($N=245$), per-signal AUROC (moving-block bootstrap 95% CI) and partial Spearman $\rho$ controlling for PCS are:
+
+- **PCS**: AUROC **0.7723** [0.6618, 0.8607].
+- **UQS**: AUROC **0.6403** [0.5605, 0.7179], partial $\rho = 0.0478$ ($p = 0.456$, not significant beyond PCS).
+- **ERS**: AUROC **0.7293** [0.6460, 0.8216], partial $\rho = 0.1473$ ($p = 0.021$).
+- **ACS**: AUROC **0.7502** [0.6143, 0.8531], partial $\rho = \mathbf{0.3997}$ ($p < 0.0001$).
+
+**Conclusion on signals**: On Dataset 04 CV, **ACS** provides the strongest independent signal beyond PCS and reduces Action FA hours from 10 to 8 with 5/5 attacks in Action (retained as a CV-validated candidate 4th signal without re-opening the quarantined test set). On the frozen official test set (`0.40/0.50/0.10`), the test-set ablation confirms UQS showed no demonstrated operational benefit over PCS alone.
+
+**Evidence:** `results/tables/trust_ablation.md`; `results/tables/signal_auroc.md`; `results/v3/trust_signal_ablation.json`; `results/core_triage_experiment.md`.
 
 ## 3. ERS Cross-Validation Fold Isolation
 
@@ -87,23 +97,23 @@ The sensitivity analysis indicates stable rankings under the evaluated perturbat
 
 **Evidence:** `results/risk_validation.md`; `results/risk_assets_report.csv`; `risk/hydraulic_simulation.py`.
 
-## 5. WNTR-Simulated C-Town Evaluation
+## 5. Synthetic WNTR C-Town Stress-Test Evaluation
 
-The extended-period WNTR evaluation contains 336 hours: 240 hours of normal operational background and 96 hours across four synthetic cyber-physical attack scenarios.
+The 14-day WNTR simulation of C-Town (`CTOWN.INP`) contains 336 hours: 240 hours of normal operational background and 96 hours across four author-generated demand-surge scenarios (`J280`, `J422`, `J300`, `J269`), evaluated with the BATADAL-trained frozen detector (not re-fitted on WNTR telemetry).
 
 The report records:
 
-- Raw detector threshold: 4/4 attacks preserved; 12 Action false-alarm events.
-- Persistence: 4/4 attacks preserved; 4 Action false-alarm events.
-- Confidence-only gating: 4/4 attacks preserved across Action and Review; 3 Action false-alarm events; 1.5-hour mean delay.
-- Full trust gating: 4/4 attacks preserved across Action and Review; 4 Action false-alarm events; 1.5-hour mean delay.
-- Trust plus risk gating: 4/4 attacks preserved across Action and Review; 3 Action false-alarm events; 1.5-hour mean delay.
+- Raw detector threshold: 4/4 scenarios preserved; 34 Action FA hours (12 events).
+- Persistence: 4/4 scenarios preserved; 37 Action FA hours (4 events).
+- Confidence-only gating: 4/4 scenarios preserved (3 in Action); 16 Action FA hours (3 events); 1.5-hour mean delay.
+- Full trust gating: 4/4 scenarios preserved (3 in Action); 4 Action FA hours (4 events); 1.5-hour mean delay.
+- Trust plus risk gating: 4/4 scenarios preserved (4 in Action); 21 Action FA hours (3 events); 1.5-hour mean delay.
 
-Policies 3 and 5 reduce Action false-alarm events from four under persistence to three, a 25% reduction. Policy 4 records four Action false-alarm events and does not reduce that count.
+Policies 3 and 5 reduce Action false-alarm events from 4 to 3 (25% event reduction) and Action FA hours from 37 to 16 and 21 respectively, while Policy 4 reduces Action FA hours from 37 to 4 despite keeping 4 split events.
 
-This is a synthetic evaluation using WNTR-simulated telemetry. It is not independent real-world validation. The results provide evidence about policy behaviour under the simulated conditions only.
+This is a synthetic stress test of transfer to differently simulated telemetry. It is not independent real-world validation.
 
-**Evidence:** `results/wntr_benchmark_report.md`; `results/wntr_benchmark_report.json`; `results/manifests/wntr_stress.json`.
+**Evidence:** `results/wntr_benchmark_report.md`; `results/tables/wntr_stress.md`; `results/manifests/wntr_stress.json`.
 
 ## 6. Interpretation and Limitations
 

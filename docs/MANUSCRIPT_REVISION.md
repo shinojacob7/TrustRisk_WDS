@@ -15,7 +15,7 @@ In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical securit
 
 On the official, quarantined BATADAL test benchmark (2,089 hours, 7 cyber-physical attacks), evaluated under frozen detector hyperparameters:
 
-1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set (3 of 3 baseline persistence false alarms, 4 of 4 raw threshold alarms) to analyst review instead of immediate action (a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are 6.57 h (Policy 3), 10.14 h (Policy 4), and 6.86 h (Policy 5), compared with 4.86 h under baseline persistence. Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below the review threshold. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.
+1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all **10 Action false-alarm hours** (3 baseline persistence events, 4 raw threshold events) on the BATADAL test set to analyst review instead of immediate action (**0 Action false-alarm hours**, a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are 6.57 h (Policy 3), 10.14 h (Policy 4), and 6.86 h (Policy 5), compared with 4.86 h under baseline persistence. Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below the review threshold. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.
 2. **Zero Attack Loss Across Queues**: All **7 of 7 ground-truth cyber-physical attacks (100.0% event preservation)** are preserved across the triage queues under all trust policies (95% event bootstrap CI: [100.0%, 100.0%]). Under Policy 3 (confidence-only gating), all 7 attacks reach immediate action (mean delay 6.57 h); under Policy 5 (trust coupled with physical risk gating), high-consequence attacks route immediately to action with a mean response delay of **6.86 hours** (95% CI: [3.14, 10.57] h).
 3. **Rigorous Pointwise Evaluation**: Under strict pointwise accounting (no point-adjustment tricks), our baseline frozen detector achieves a pointwise F1 of **0.8368** (official 1,000-replicate frozen i.i.d. 95% CI: [0.8083, 0.8659]; moving-block bootstrap sensitivity CI: [0.7586, 0.9022] at 12h, [0.7015, 0.9241] at 48h; Precision: 0.9677, Recall: 0.7371), while point-adjusted F1 reaches **0.9879**.
 4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **6.57 hours** (Policy 3), **10.14 hours** (Policy 4), and **6.86 hours** (Policy 5) vs. **4.86 hours** under baseline persistence. Crucially, because baseline persistence produces only $N=3$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (10 Action FA hours / 10 events under Policy 4 and 32 Action FA hours / 15 events under Policy 3 vs. 76 Action FA hours under Persistence, all preserving 5/5 attacks in Action) as supporting evidence.
@@ -266,31 +266,31 @@ The headline scientific contribution is evaluated in a 5-policy comparative tria
 
 ---
 
-## 6b. Second Independent Benchmark: WNTR-Simulated Multi-Attack Evaluation on C-Town
+## 6b. Synthetic WNTR Stress Test: 14-Day C-Town Simulation with Four Demand-Surge Scenarios
 
-To rigorously address the empirical sample-size limitation of the BATADAL test set (which exhibits only 3 false-alarm events outside attack windows), an independent 14-day (336-hour) dynamic hydraulic benchmark was simulated using WNTR 1.5.0 / EPANET 2.2 on `CTOWN.INP`. The benchmark models realistic stochastic nodal demands, sensor Gaussian measurement noise ($\sigma = 0.01$), and four distinct cyber-physical attack scenarios:
+To evaluate transfer of the BATADAL-trained frozen detector (not re-fitted on WNTR telemetry) to differently simulated hydraulic data, a 14-day (336-hour) WNTR 1.5.0 / EPANET 2.2 simulation of C-Town (`CTOWN.INP`) was generated with stochastic nodal demands, Gaussian sensor noise ($\sigma = 0.01$), and four author-generated 24-hour demand-surge scenarios:
 
-1. **Attack 1 (Tank T1 Depletion via J280 Demand Surge / Pipe Rupture)**: Hours 48–72 (24h).
+1. **Scenario 1 (J280 Demand Surge)**: Hours 48–72 (24h).
 
-2. **Attack 2 (Tank T4 Low Pressure via J422 Valve Tampering)**: Hours 120–144 (24h).
+2. **Scenario 2 (J422 Demand Surge)**: Hours 120–144 (24h).
 
-3. **Attack 3 (Zone 2 Over-Pressurization via J300 Inflow Surge)**: Hours 192–216 (24h).
+3. **Scenario 3 (J300 Demand Surge)**: Hours 192–216 (24h).
 
-4. **Attack 4 (DMA 1 Supply Starvation via J269 Valve Throttle)**: Hours 264–288 (24h).
+4. **Scenario 4 (J269 Demand Surge)**: Hours 264–288 (24h).
 
-### Table 6: WNTR C-Town Multi-Attack Benchmark Triage Evaluation
+### Table 6: Synthetic WNTR C-Town Stress-Test Triage Evaluation
 *(Generated by `experiments/build_manuscript_tables.py` from `results/wntr_benchmark_report.json`)*
 
-| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Policy 1: Raw Detector Threshold** | **4/4** | 4 | **12** | 0 | **0.0%** | 0.00 h |
-| **Policy 2: Temporal Persistence Smoothing** | **4/4** | 4 | **4** | 0 | **+0.0%** | 1.50 h |
-| **Policy 3: Confidence-Only Gating (PCS >= 0.85)** | **4/4** | 3 | **3** | 4 | **+25.0%** | 1.50 h |
-| **Policy 4: Trust-Gated Triage (Full ATI)** | **4/4** | 3 | **4** | 11 | **+0.0%** | 1.50 h |
-| **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **4/4** | 4 | **3** | 5 | **+25.0%** | 1.50 h |
+| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Hours | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Policy 1: Raw Detector Threshold** | **4/4** | 4 | **34** | 12 | 0 | **0.0%** | 0.00 h |
+| **Policy 2: Temporal Persistence Smoothing** | **4/4** | 4 | **37** | 4 | 0 | **+0.0%** | 1.50 h |
+| **Policy 3: Confidence-Only Gating (PCS >= 0.85)** | **4/4** | 3 | **16** | 3 | 4 | **+25.0%** | 1.50 h |
+| **Policy 4: Trust-Gated Triage (Full ATI)** | **4/4** | 3 | **4** | 4 | 11 | **+0.0%** | 1.50 h |
+| **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **4/4** | 4 | **21** | 3 | 5 | **+25.0%** | 1.50 h |
 
 
-*Benchmark Findings*: Across 336 continuous operating hours (96 attack hours, 240 normal operational hours), baseline persistence triggers 4 Action false-alarm events. TrustRisk-WDS Policy 3 and Policy 5 reduce Action false-alarm events by **25.0%** (routing 1 false-alarm event to the review queue) while preserving **100% event recall (4 / 4 attack events)** with a low average detection delay of **1.50 hours**. This second independent simulation corroborates the triage architecture's ability to suppress unnecessary physical operational responses without missing physical cyber-attacks.
+*Stress-Test Findings*: Across 336 continuous operating hours (96 scenario hours, 240 normal operational hours), baseline persistence triggers 37 Action FA hours (4 events). TrustRisk-WDS Policy 3 and Policy 5 reduce Action FA events by **25.0%** (16 and 21 Action FA hours respectively), while Policy 4 reduces Action FA hours to **4 hours** (4 split events) while preserving **4 / 4 scenarios** with a mean alert delay of **1.50 hours**. Because this uses synthetic demand-surge telemetry from a different simulation, it serves as a controlled stress test rather than independent real-world validation.
 
 ---
 

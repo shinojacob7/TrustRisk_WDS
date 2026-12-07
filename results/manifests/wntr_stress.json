@@ -1,7 +1,7 @@
 {
   "run_name": "wntr_stress",
-  "commit": "f92bddf7e8243a7f2a34ad34fbb0c1e754f25fac",
-  "date": "2026-12-04T20:48:56.198615",
+  "commit": "0add75d6a359a258d98c2039d712352f2939447b",
+  "date": "2026-12-07T14:52:20.521397",
   "config_checksums": {
     "trust_frozen_config.json": "d1cbcfaabdfeb673",
     "config/trustrisk.yaml": "c6d88fa0e201f0e5"

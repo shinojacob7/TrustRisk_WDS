@@ -1,10 +1,13 @@
 {
   "run_name": "trust_ablation",
-  "commit_hash": "f3125ad23252d01ee62c12905093d6c06ff748e7",
-  "config_sha256": {
-    "trust_frozen_config.json": "2e09127558a64ac858c5f47ebc3b8f4c301acc23c79ab05c0f2dde998fd600af"
+  "commit": "0add75d6a359a258d98c2039d712352f2939447b",
+  "date": "2026-12-07T14:51:37.449720",
+  "config_checksums": {
+    "trust_frozen_config.json": "d1cbcfaabdfeb673",
+    "config/trustrisk.yaml": "c6d88fa0e201f0e5"
   },
-  "random_seeds": [],
-  "date": "2026-12-06T22:23:12.877390+05:30",
-  "command": "experiments/run_acs_experiment.py"
+  "seeds": {
+    "bootstrap_seed": 42
+  },
+  "command": "python experiments/run_acs_experiment.py"
 }

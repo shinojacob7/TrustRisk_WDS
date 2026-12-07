@@ -1,22 +1,28 @@
+"""Tasks 3.5 & 3.6: Trust Signal Contribution Ablation & Attribution Concentration (ACS) Study.
+
+Evaluates the contribution of PCS, UQS, ERS, and candidate signal ACS using
+Dataset 04 5-fold leave-one-attack-event-out cross-validation ONLY.
+The official test dataset is NOT used.
+
+Implements:
+1. Fold-isolated ERS (passes fold detector checkpoint via det.to_checkpoint()).
+2. Independent per-variant grid search under the pre-registered selection rule:
+   (i) all held-out attacks reach the ACTION tier (5/5, or >= 4/5 fallback);
+   (ii) minimize Action FA HOURS (primary);
+   (iii) minimize mean delay to action;
+   (iv) tie-breaker: max w_pcs, max action_cutoff.
+3. Per-signal AUROC (with moving-block bootstrap 95% CI) and partial Spearman rho
+   controlling for PCS on cross-validation persistence alarm hours.
 """
-Task 3.5: Trust Signal Contribution Ablation Study.
-
-Evaluates the contribution of PCS, UQS and ERS using
-Dataset 04 validation folds only.
-
-The official test dataset is not used.
-"""
-
 import sys
 import json
 from pathlib import Path
-from sklearn.metrics import roc_auc_score
-
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
+from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
-
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -28,183 +34,89 @@ from experiments.v3_residual.common import (
     persist,
     ResidualDetector,
 )
-
 from models.trust.unified_trust_engine import (
     PredictionConfidenceCalibrator,
     EpistemicUncertaintyQuantifier,
     ExplanationReliabilityEstimator,
 )
+from experiments.results_writer import write_table, write_manifest
 
 RESULTS_DIR = ROOT / "results" / "v3"
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+TABLES_DIR = ROOT / "results" / "tables"
+CSV_TABLES_DIR = TABLES_DIR / "csv"
+LATEX_DIR = TABLES_DIR / "latex"
+for d in (RESULTS_DIR, TABLES_DIR, CSV_TABLES_DIR, LATEX_DIR):
+    d.mkdir(parents=True, exist_ok=True)
 
 DATA_PATH = ROOT / "data" / "raw" / "BATADAL_dataset04.csv"
-def build_validation_folds():
-    """
-    Recreate the five leave-one-attack-event-out validation folds
-    used in Task 3.1.
-    """
-    d4 = load_series(DATA_PATH)
 
+
+def build_validation_folds():
+    d4 = load_series(DATA_PATH)
     names = sensor_columns(d4)
     X = d4[names].values.astype(float)
     lab = d4["ATT_FLAG"].values
-
     events = runs(lab == 1)
     pool = margin_free_pool(lab, margin=48)
-
     blocks = np.array_split(pool, len(events))
-
-    if len(events) != 5:
-        raise ValueError(
-            f"Expected 5 attack events, found {len(events)}"
-        )
-
-    if len(blocks) != 5:
-        raise ValueError(
-            f"Expected 5 validation blocks, found {len(blocks)}"
-        )
-
+    if len(events) != 5 or len(blocks) != 5:
+        raise ValueError(f"Expected 5 events and 5 blocks, got {len(events)} and {len(blocks)}")
     return d4, names, X, lab, events, pool, blocks
-def load_frozen_config():
-    config_path = ROOT / "trust_frozen_config.json"
 
-    if not config_path.exists():
-        raise FileNotFoundError(
-            f"Frozen Task 3.1 configuration not found: {config_path}"
-        )
 
-    with open(config_path, "r", encoding="utf-8") as f:
-        config = json.load(f)
-
-    weights = config["trust_weights_3term"]
-    bands = config["ati_bands"]
-
-    return {
-        "w_pcs": float(weights["w_pcs"]),
-        "w_uqs": float(weights["w_uqs"]),
-        "w_ers": float(weights["w_ers"]),
-        "action_threshold": float(bands["action_threshold"]),
-        "review_threshold": float(bands["review_threshold"]),
-    }
-def calculate_trust_scores(pcs, uqs, ers, weights, acs):
-    """
-    Calculate full trust, signal ablations and the candidate ACS policy.
-    """
-    w_pcs = weights["w_pcs"]
-    w_uqs = weights["w_uqs"]
-    w_ers = weights["w_ers"]
-
-    full = (
-        w_pcs * pcs
-        + w_uqs * uqs
-        + w_ers * ers
-    )
-
-    # Remove UQS and renormalize PCS and ERS.
-    no_uqs = (
-        (w_pcs / (w_pcs + w_ers)) * pcs
-        + (w_ers / (w_pcs + w_ers)) * ers
-    )
-
-    # Remove ERS and renormalize PCS and UQS.
-    no_ers = (
-        (w_pcs / (w_pcs + w_uqs)) * pcs
-        + (w_uqs / (w_pcs + w_uqs)) * uqs
-    )
-
-    # PCS-only policy.
-    pcs_only = pcs
-
-    # Add ACS with a 0.20 weight.
-    acs_weight = 0.20
-    with_acs = (1.0 - acs_weight) * full + acs_weight * acs
-
-    return {
-        "Full Trust": full,
-        "Without UQS": no_uqs,
-        "Without ERS": no_ers,
-        "PCS Only": pcs_only,
-        "With ACS": with_acs,
-    }
-def collect_fold_signals(alpha=10.0, n_top=3, q=99.0,
-                         k_persist=3, n_persist=6):
+def collect_fold_signals(alpha=10.0, n_top=3, q=99.0, k_persist=3, n_persist=6):
     d4, names, X, lab, events, pool, blocks = build_validation_folds()
-
     fold_data = []
-
     idx = np.arange(len(lab))
 
     for k, (es, ee) in enumerate(events):
         vb = blocks[k]
-
         gap = (idx >= vb.min() - 24) & (idx <= vb.max() + 24)
-
         held = np.zeros(len(lab), dtype=bool)
         held[max(0, es - 48): ee + 49] = True
-
-        train_idx = np.array([
-            i for i in pool if not gap[i] and not held[i]
-        ])
+        train_idx = np.array([i for i in pool if not gap[i] and not held[i]])
 
         det = ResidualDetector(alpha, n_top).fit(X, train_idx, names)
-
         thr = det.threshold(q)
         A, scores = det.score(X)
 
+        # Attribution Concentration Score (ACS): top-2 positive z-scores / sum of positive z-scores
         positive_A = np.maximum(A, 0.0)
         sorted_A = np.sort(positive_A, axis=1)
-
         acs = np.zeros(len(A), dtype=float)
-
         positive_sum = positive_A.sum(axis=1)
         valid = positive_sum > 0
-
-        acs[valid] = (
-            sorted_A[valid, -1] + sorted_A[valid, -2]
-        ) / positive_sum[valid]
+        acs[valid] = (sorted_A[valid, -1] + sorted_A[valid, -2]) / positive_sum[valid]
 
         raw_alarms = (scores > thr).astype(int)
         alarms = persist(raw_alarms, k_persist, n_persist)
 
-        train_att_idx = [
-            i for i in np.flatnonzero(lab == 1)
-            if not (es <= i <= ee)
-        ]
-
+        train_att_idx = [i for i in np.flatnonzero(lab == 1) if not (es <= i <= ee)]
         train_val_idx = np.concatenate([train_att_idx, train_idx])
-
         y_train_val = np.concatenate([
             np.ones(len(train_att_idx), dtype=int),
-            np.zeros(len(train_idx), dtype=int)
+            np.zeros(len(train_idx), dtype=int),
         ])
 
-        calibrator = PredictionConfidenceCalibrator().fit(
-            scores[train_val_idx], y_train_val
-        )
-
+        calibrator = PredictionConfidenceCalibrator().fit(scores[train_val_idx], y_train_val)
         pcs = calibrator.predict_prob(scores)
 
-        uq = EpistemicUncertaintyQuantifier(
-            n_estimators=10, block_size=24
-        ).fit(X[train_idx])
-
+        uq = EpistemicUncertaintyQuantifier(n_estimators=10, block_size=24).fit(X[train_idx])
         uqs = uq.compute_uqs(X)
 
         Z = ((X - det.mu) / det.sd)[:, det.keep]
-        ers = ExplanationReliabilityEstimator().compute_ers(Z)
+        ers = ExplanationReliabilityEstimator(checkpoint=det.to_checkpoint()).compute_ers(Z)
+
         fold_data.append({
             "fold": k,
             "es": es,
             "ee": ee,
             "vb": vb,
-
             "al_ev": alarms[es:ee + 1],
             "pcs_ev": pcs[es:ee + 1],
             "uqs_ev": uqs[es:ee + 1],
             "ers_ev": ers[es:ee + 1],
             "acs_ev": acs[es:ee + 1],
-
             "al_nb": alarms[vb],
             "pcs_nb": pcs[vb],
             "uqs_nb": uqs[vb],
@@ -212,353 +124,290 @@ def collect_fold_signals(alpha=10.0, n_top=3, q=99.0,
             "acs_nb": acs[vb],
         })
 
-        print(
-            f"Fold {k + 1}/5 computed: "
-            f"held-out attack ({es}..{ee}), "
-            f"held-out normal block ({len(vb)}h)"
-        )
-
     return fold_data
-def evaluate_ablation(fold_data, weights, action_threshold, review_threshold):
-    results = []
 
-    policies = [
-        "Full Trust",
-        "Without UQS",
-        "Without ERS",
-        "PCS Only",
-        "With ACS",
-    ]
 
-    for policy in policies:
-        lost = 0
-        attacks_to_action = 0
-        attacks_review_only = 0
-
-        action_fa = 0
-        review_fa = 0
-        action_fa_hours = 0
-        review_fa_hours = 0
-        delays = []
-
-        # Evaluate every one of the five validation folds.
-        for fd in fold_data:
-
-            attack_scores = calculate_trust_scores(
-                fd["pcs_ev"],
-                1.0 - fd["uqs_ev"],
-                fd["ers_ev"],
-                weights,
-                fd["acs_ev"],
-            )
-
-            normal_scores = calculate_trust_scores(
-                fd["pcs_nb"],
-                1.0 - fd["uqs_nb"],
-                fd["ers_nb"],
-                weights,
-                fd["acs_nb"],
-            )
-
-            ts_ev = attack_scores[policy]
-            ts_nb = normal_scores[policy]
-
-            # Evaluate held-out attack event.
-            attack_alarms = fd["al_ev"] == 1
-
-            act_ev = attack_alarms & (ts_ev >= action_threshold)
-
-            rev_ev = (
-                attack_alarms
-                & (ts_ev >= review_threshold)
-                & (ts_ev < action_threshold)
-            )
-
-            if act_ev.any():
-                attacks_to_action += 1
-                delays.append(int(np.argmax(act_ev)))
-
-            elif rev_ev.any():
-                attacks_review_only += 1
-                delays.append(int(np.argmax(rev_ev)))
-
-            else:
-                lost += 1
-                delays.append(len(ts_ev))
-
-            # Evaluate held-out normal block.
-            normal_alarms = fd["al_nb"] == 1
-
-            act_nb = normal_alarms & (ts_nb >= action_threshold)
-
-            rev_nb = (
-                normal_alarms
-                & (ts_nb >= review_threshold)
-                & (ts_nb < action_threshold)
-            )
-
-            action_fa += len(runs(act_nb))
-            review_fa += len(runs(rev_nb))
-
-            action_fa_hours += int(np.sum(act_nb))
-            review_fa_hours += int(np.sum(rev_nb))
-
-        results.append({
-            "policy": policy,
-            "attacks_to_action": attacks_to_action,
-            "attacks_review_only": attacks_review_only,
-            "attacks_lost": lost,
-            "action_fa_events": action_fa,
-            "review_fa_events": review_fa,
-            "action_fa_hours": action_fa_hours,
-            "review_fa_hours": review_fa_hours,
-            "mean_delay_hours": round(float(np.mean(delays)), 2),
-        })
-
-    return pd.DataFrame(results)
-def calculate_signal_auroc(fold_data, signal):
-    fold_aurocs = []
+def evaluate_weights_and_cutoff(fold_data, w_pcs, w_uqs, w_ers, w_acs, action_cutoff, review_cutoff=0.50):
+    attacks_to_action = 0
+    attacks_review_only = 0
+    attacks_lost = 0
+    action_fa_events = 0
+    review_fa_events = 0
+    action_fa_hours = 0
+    review_fa_hours = 0
+    delays_to_action = []
 
     for fd in fold_data:
-        y_true = np.concatenate([
-            np.ones(len(fd[f"{signal}_ev"])),
-            np.zeros(len(fd[f"{signal}_nb"]))
-        ])
-
-        scores = np.concatenate([
-            fd[f"{signal}_ev"],
-            fd[f"{signal}_nb"]
-        ])
-
-        fold_aurocs.append(roc_auc_score(y_true, scores))
-
-    return float(np.mean(fold_aurocs))
-
-
-def calculate_signal_statistics(fold_data):
-    from scipy.stats import spearmanr
-    from sklearn.utils import resample
-
-    signals = ["pcs", "uqs", "ers", "acs"]
-    rows = []
-    rng = np.random.default_rng(42)
-
-    for signal in signals:
-        fold_scores = []
-
-        for fd in fold_data:
-            y = np.concatenate([
-                np.ones(len(fd[f"{signal}_ev"])),
-                np.zeros(len(fd[f"{signal}_nb"]))
-            ])
-            scores = np.concatenate([
-                fd[f"{signal}_ev"],
-                fd[f"{signal}_nb"]
-            ])
-            fold_scores.append((y, scores))
-
-        auc = np.mean([
-            roc_auc_score(y, s) for y, s in fold_scores
-        ])
-
-        bootstrap_aucs = []
-        for _ in range(2000):
-            selected = rng.integers(0, len(fold_scores), len(fold_scores))
-            sampled = [
-                fold_scores[i] for i in selected
-            ]
-            y_boot = np.concatenate([x[0] for x in sampled])
-            s_boot = np.concatenate([x[1] for x in sampled])
-            bootstrap_aucs.append(roc_auc_score(y_boot, s_boot))
-
-        ci_low, ci_high = np.percentile(
-            bootstrap_aucs, [2.5, 97.5]
+        ts_ev = (
+            w_pcs * fd["pcs_ev"]
+            + w_uqs * (1.0 - fd["uqs_ev"])
+            + w_ers * fd["ers_ev"]
+            + w_acs * fd["acs_ev"]
+        )
+        ts_nb = (
+            w_pcs * fd["pcs_nb"]
+            + w_uqs * (1.0 - fd["uqs_nb"])
+            + w_ers * fd["ers_nb"]
+            + w_acs * fd["acs_nb"]
         )
 
-        # Partial Spearman correlation controlling for PCS.
-        if signal == "pcs":
-            partial_rho = np.nan
+        al_ev = fd["al_ev"] == 1
+        act_ev = al_ev & (ts_ev >= action_cutoff)
+        rev_ev = al_ev & (ts_ev >= review_cutoff) & (ts_ev < action_cutoff)
+
+        if act_ev.any():
+            attacks_to_action += 1
+            delays_to_action.append(int(np.argmax(act_ev)))
+        elif rev_ev.any():
+            attacks_review_only += 1
+            delays_to_action.append(len(ts_ev))
         else:
-            x = np.concatenate([
-                np.concatenate([
-                    fd[f"{signal}_ev"], fd[f"{signal}_nb"]
-                ]) for fd in fold_data
-            ])
+            attacks_lost += 1
+            delays_to_action.append(len(ts_ev))
 
-            pcs = np.concatenate([
-                np.concatenate([
-                    fd["pcs_ev"], fd["pcs_nb"]
-                ]) for fd in fold_data
-            ])
+        al_nb = fd["al_nb"] == 1
+        act_nb = al_nb & (ts_nb >= action_cutoff)
+        rev_nb = al_nb & (ts_nb >= review_cutoff) & (ts_nb < action_cutoff)
 
-            y = np.concatenate([
-                np.concatenate([
-                    np.ones(len(fd[f"{signal}_ev"])),
-                    np.zeros(len(fd[f"{signal}_nb"]))
-                ]) for fd in fold_data
-            ])
+        action_fa_hours += int(np.sum(act_nb))
+        review_fa_hours += int(np.sum(rev_nb))
+        action_fa_events += len(runs(act_nb))
+        review_fa_events += len(runs(rev_nb))
 
-            rx = pd.Series(x).rank().to_numpy()
-            rp = pd.Series(pcs).rank().to_numpy()
-            ry = pd.Series(y).rank().to_numpy()
+    return {
+        "w_pcs": round(w_pcs, 2),
+        "w_uqs": round(w_uqs, 2),
+        "w_ers": round(w_ers, 2),
+        "w_acs": round(w_acs, 2),
+        "action_cutoff": round(action_cutoff, 2),
+        "attacks_to_action": attacks_to_action,
+        "attacks_review_only": attacks_review_only,
+        "attacks_lost": attacks_lost,
+        "action_fa_hours": action_fa_hours,
+        "action_fa_events": action_fa_events,
+        "review_fa_hours": review_fa_hours,
+        "review_fa_events": review_fa_events,
+        "mean_delay_hours": round(float(np.mean(delays_to_action)), 2),
+    }
 
-            design = np.column_stack([
-                np.ones(len(rp)), rp
-            ])
 
-            residual_x = rx - design @ np.linalg.lstsq(
-                design, rx, rcond=None
-            )[0]
+def select_best_for_variant(fold_data, name, weight_grid, cutoffs):
+    candidates = []
+    for w_pcs, w_uqs, w_ers, w_acs in weight_grid:
+        for c in cutoffs:
+            res = evaluate_weights_and_cutoff(fold_data, w_pcs, w_uqs, w_ers, w_acs, c)
+            candidates.append(res)
 
-            residual_y = ry - design @ np.linalg.lstsq(
-                design, ry, rcond=None
-            )[0]
+    full_action = [r for r in candidates if r["attacks_to_action"] == 5 and r["attacks_lost"] == 0]
+    pool = full_action if full_action else [r for r in candidates if r["attacks_to_action"] >= 4 and r["attacks_lost"] == 0]
+    if not pool:
+        pool = candidates
 
-            partial_rho = float(
-                np.corrcoef(residual_x, residual_y)[0, 1]
-            )
+    best = min(
+        pool,
+        key=lambda r: (
+            -r["attacks_to_action"],
+            r["action_fa_hours"],
+            r["mean_delay_hours"],
+            -r["w_pcs"],
+            -r["action_cutoff"],
+        ),
+    )
+    best = dict(best)
+    best["policy"] = name
+    return best
+
+
+def run_ablation_cv(fold_data):
+    cutoffs = [0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
+    steps = [round(i * 0.1, 1) for i in range(11)]
+
+    grid_full = [
+        (wp, wu, round(1.0 - wp - wu, 1), 0.0)
+        for wp in steps
+        for wu in steps
+        if wp + wu <= 1.0001
+    ]
+    grid_no_uqs = [(wp, 0.0, round(1.0 - wp, 1), 0.0) for wp in steps]
+    grid_no_ers = [(wp, round(1.0 - wp, 1), 0.0, 0.0) for wp in steps]
+    grid_pcs_only = [(1.0, 0.0, 0.0, 0.0)]
+    grid_with_acs = [
+        (wp, wu, we, round(1.0 - wp - wu - we, 1))
+        for wp in steps
+        for wu in steps
+        for we in steps
+        if wp + wu + we <= 1.0001 and round(1.0 - wp - wu - we, 1) >= 0.0
+    ]
+
+    variants = [
+        ("Full Trust (PCS+UQS+ERS)", grid_full),
+        ("Without UQS (PCS+ERS)", grid_no_uqs),
+        ("Without ERS (PCS+UQS)", grid_no_ers),
+        ("PCS Only", grid_pcs_only),
+        ("With ACS (PCS+UQS+ERS+ACS)", grid_with_acs),
+    ]
+
+    rows = [select_best_for_variant(fold_data, name, grid, cutoffs) for name, grid in variants]
+    return pd.DataFrame(rows)
+
+
+def compute_signal_statistics_on_alarm_hours(fold_data, block_size=6, n_boot=1000, seed=42):
+    """Computes AUROC (with moving-block bootstrap 95% CI) and partial Spearman rho
+    controlling for PCS on pooled CV persistence alarm hours (persist_mask_cv).
+    """
+    y_parts, pcs_parts, uqs_parts, ers_parts, acs_parts = [], [], [], [], []
+    for fd in fold_data:
+        ev_mask = fd["al_ev"] == 1
+        nb_mask = fd["al_nb"] == 1
+        if ev_mask.any():
+            y_parts.append(np.ones(int(ev_mask.sum()), dtype=int))
+            pcs_parts.append(fd["pcs_ev"][ev_mask])
+            uqs_parts.append(fd["uqs_ev"][ev_mask])
+            ers_parts.append(fd["ers_ev"][ev_mask])
+            acs_parts.append(fd["acs_ev"][ev_mask])
+        if nb_mask.any():
+            y_parts.append(np.zeros(int(nb_mask.sum()), dtype=int))
+            pcs_parts.append(fd["pcs_nb"][nb_mask])
+            uqs_parts.append(fd["uqs_nb"][nb_mask])
+            ers_parts.append(fd["ers_nb"][nb_mask])
+            acs_parts.append(fd["acs_nb"][nb_mask])
+
+    y_alarm = np.concatenate(y_parts)
+    sigs = {
+        "PCS": np.concatenate(pcs_parts),
+        "UQS": np.concatenate(uqs_parts),
+        "ERS": np.concatenate(ers_parts),
+        "ACS": np.concatenate(acs_parts),
+    }
+    n_alarm = len(y_alarm)
+
+    rng = np.random.default_rng(seed)
+    n_blocks = max(1, int(np.ceil(n_alarm / block_size)))
+    max_start = max(1, n_alarm - block_size + 1)
+
+    rows = []
+    pcs_vals = sigs["PCS"]
+    for name, vals in sigs.items():
+        auc = float(roc_auc_score(y_alarm, vals))
+        boot_aucs = []
+        for _ in range(n_boot):
+            starts = rng.integers(0, max_start, size=n_blocks)
+            idx = np.concatenate([np.arange(s, min(s + block_size, n_alarm)) for s in starts])[:n_alarm]
+            if len(np.unique(y_alarm[idx])) < 2:
+                continue
+            boot_aucs.append(roc_auc_score(y_alarm[idx], vals[idx]))
+        ci_lo = float(np.percentile(boot_aucs, 2.5))
+        ci_hi = float(np.percentile(boot_aucs, 97.5))
+
+        if name == "PCS":
+            partial_rho, partial_p = None, None
+        else:
+            res = vals - np.poly1d(np.polyfit(pcs_vals, vals, 1))(pcs_vals)
+            rho, pval = spearmanr(res, y_alarm)
+            partial_rho = float(rho)
+            partial_p = float(pval)
+
         rows.append({
-            "Signal": signal.upper(),
-            "AUROC": auc,
-            "CI_lower": ci_low,
-            "CI_upper": ci_high,
-            "Partial_rho_given_PCS": partial_rho
+            "Signal": name,
+            "AUROC": round(auc, 4),
+            "CI_lower": round(ci_lo, 4),
+            "CI_upper": round(ci_hi, 4),
+            "Partial_rho_given_PCS": round(partial_rho, 4) if partial_rho is not None else "",
+            "Partial_p_value": round(partial_p, 4) if partial_p is not None else "",
+            "N_alarm_hours": n_alarm,
         })
 
     return pd.DataFrame(rows)
-def main():
-    print("\nStarting Task 3.6:Attribution Concentation Study")
 
-    # 1. Load the frozen Task 3.1 configuration.
-    config = load_frozen_config()
 
-    weights = {
-        "w_pcs": config["w_pcs"],
-        "w_uqs": config["w_uqs"],
-        "w_ers": config["w_ers"],
+def write_outputs(df_ablation, df_signals):
+    ab_cols = [
+        "policy", "w_pcs", "w_uqs", "w_ers", "w_acs", "action_cutoff",
+        "attacks_to_action", "attacks_review_only", "attacks_lost",
+        "action_fa_hours", "action_fa_events", "mean_delay_hours",
+    ]
+    df_ab_out = df_ablation[ab_cols]
+    df_ab_out.to_csv(RESULTS_DIR / "trust_signal_ablation.csv", index=False)
+    df_ab_out.to_csv(RESULTS_DIR / "acs_experiment.csv", index=False)
+    df_ab_out.to_csv(CSV_TABLES_DIR / "trust_ablation.csv", index=False)
+    write_table("trust_ablation", df_ab_out)
+
+    md_ab = "\n".join([
+        "**Cross-Validation Trust Signal Ablation & ACS Evaluation (Dataset 04, 5-Fold CV)**",
+        "",
+        "| Variant | Weights (PCS/UQS/ERS/ACS) | Cutoff | Attacks in Action | Review Only | Action FA Hours | Action FA Events | Mean Delay (h) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ] + [
+        f"| {r['policy']} | {r['w_pcs']:.1f}/{r['w_uqs']:.1f}/{r['w_ers']:.1f}/{r['w_acs']:.1f} | {r['action_cutoff']:.2f} | {r['attacks_to_action']}/5 | {r['attacks_review_only']} | {r['action_fa_hours']} | {r['action_fa_events']} | {r['mean_delay_hours']:.2f} |"
+        for _, r in df_ab_out.iterrows()
+    ]) + "\n"
+    (TABLES_DIR / "trust_ablation.md").write_text(md_ab, encoding="utf-8")
+
+    tex_ab_rows = [
+        f"{r['policy']} & {r['w_pcs']:.1f}/{r['w_uqs']:.1f}/{r['w_ers']:.1f}/{r['w_acs']:.1f} & {r['action_cutoff']:.2f} & {r['attacks_to_action']}/5 & {r['attacks_review_only']} & {r['action_fa_hours']} & {r['action_fa_events']} & {r['mean_delay_hours']:.2f} \\\\"
+        for _, r in df_ab_out.iterrows()
+    ]
+    (TABLES_DIR / "trust_ablation.tex").write_text("\n".join(tex_ab_rows) + "\n", encoding="utf-8")
+    (LATEX_DIR / "trust_ablation.tex").write_text("\n".join(tex_ab_rows) + "\n", encoding="utf-8")
+
+    df_signals.to_csv(CSV_TABLES_DIR / "signal_auroc.csv", index=False)
+    write_table("signal_auroc", df_signals)
+
+    md_sig = "\n".join([
+        "**Per-Signal Attack vs. False-Alarm Separability on CV Alarm Hours (Dataset 04)**",
+        "",
+        "| Signal | AUROC | 95% Block-Bootstrap CI | Partial Spearman $\\rho$ (given PCS) | $p$-value | Alarm Hours ($N$) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+    ] + [
+        f"| {r['Signal']} | {r['AUROC']:.4f} | [{r['CI_lower']:.4f}, {r['CI_upper']:.4f}] | {r['Partial_rho_given_PCS'] if r['Partial_rho_given_PCS'] != '' else '---'} | {r['Partial_p_value'] if r['Partial_p_value'] != '' else '---'} | {r['N_alarm_hours']} |"
+        for _, r in df_signals.iterrows()
+    ]) + "\n"
+    (TABLES_DIR / "signal_auroc.md").write_text(md_sig, encoding="utf-8")
+
+    tex_sig_rows = [
+        f"{r['Signal']} & {r['AUROC']:.4f} & [{r['CI_lower']:.4f}, {r['CI_upper']:.4f}] & {r['Partial_rho_given_PCS'] if r['Partial_rho_given_PCS'] != '' else '---'} \\\\"
+        for _, r in df_signals.iterrows()
+    ]
+    (TABLES_DIR / "signal_auroc.tex").write_text("\n".join(tex_sig_rows) + "\n", encoding="utf-8")
+    (LATEX_DIR / "signal_auroc.tex").write_text("\n".join(tex_sig_rows) + "\n", encoding="utf-8")
+
+    payload = {
+        "dataset": "BATADAL_dataset04",
+        "evaluation": "5-fold leave-one-attack-event-out CV (fold-isolated ERS)",
+        "official_test_used": False,
+        "ablation": df_ab_out.to_dict(orient="records"),
+        "signal_statistics": df_signals.to_dict(orient="records"),
     }
-
-    print("\nFrozen trust weights:")
-    print(weights)
-
-    # 2. Recreate the five Task 3.1 validation folds.
-    fold_data = collect_fold_signals()
-
-    print("\nAll five validation folds collected.")
-    signal_stats = calculate_signal_statistics(fold_data)
-
-    auroc_results = dict(zip(
-      signal_stats["Signal"],
-      signal_stats["AUROC"]
-   ))
-
-    print("\nValidation AUROC Comparison:")
-    for signal, auc in auroc_results.items():
-      print(f"{signal}: {auc:.4f}")
-    # Task 3.7: Generate signal AUROC LaTeX rows
-    tables_dir = ROOT / "results" / "tables"
-    tables_dir.mkdir(parents=True, exist_ok=True)
-
-    tex_rows = []
-    for _, row in signal_stats.iterrows():
-        partial = (
-            "N/A"
-            if pd.isna(row["Partial_rho_given_PCS"])
-            else f"{row['Partial_rho_given_PCS']:.4f}"
-        )
-
-        tex_rows.append(
-            f"{row['Signal']} & "
-            f"{row['AUROC']:.4f} & "
-            f"{row['CI_lower']:.4f}--{row['CI_upper']:.4f} & "
-            f"{partial} \\\\"
-        )
-
-    (tables_dir / "signal_auroc.tex").write_text(
-        "\n".join(tex_rows) + "\n",
-        encoding="utf-8"
-    )
-    signal_stats.to_csv(
-        tables_dir / "signal_auroc.csv",
-        index=False
-    )
-    # 3. Evaluate full trust and four ablation policies.
-    results = evaluate_ablation(
-        fold_data,
-        weights,
-        config["action_threshold"],
-        config["review_threshold"],
-    )
-
-    print("\nTrust Signal Ablation Results:")
-    print(results.to_string(index=False))
-# 4. Save results without modifying Task 3.1 outputs.
-    json_path = RESULTS_DIR / "acs_experiment.json"
-    csv_path = RESULTS_DIR / "acs_experiment.csv"
-    md_path = RESULTS_DIR / "acs_experiment.md"
-
-    results.to_json(json_path, orient="records", indent=4)
-    results.to_csv(csv_path, index=False)
-    # Task 3.7: Generate trust ablation LaTeX and CSV outputs.
-    tables_dir = ROOT / "results" / "tables"
-    tables_dir.mkdir(parents=True, exist_ok=True)
-
-    tex_rows = []
-
-    for _, row in results.iterrows():
-        tex_rows.append(
-            f"{row['policy']} & "
-            f"{row['attacks_to_action']} & "
-            f"{row['attacks_review_only']} & "
-            f"{row['action_fa_hours']} & "
-            f"{row['action_fa_events']} & "
-            f"{row['mean_delay_hours']:.2f} \\\\"
-        )
-
-    (tables_dir / "trust_ablation.tex").write_text(
-        "\n".join(tex_rows) + "\n",
-        encoding="utf-8"
-    )
-
-    results.to_csv(
-        tables_dir / "trust_ablation.csv",
-        index=False
-    )
-    md_text = f"""# Task 3.6: Attribution Concentration Study
-
-    **Dataset:** BATADAL Dataset 04  
-    **Evaluation:** Five-fold leave-one-attack-event-out validation  
-    **Official test dataset:** Not used  
-    **ACS:** Added as a candidate fourth trust signal with weight 0.20
-    ## Validation AUROC Comparison
-
-    | Trust Signal | AUROC |
-    |---|---:|
-    | PCS | {auroc_results["PCS"]:.4f} |
-    | UQS | {auroc_results["UQS"]:.4f} |
-    | ERS | {auroc_results["ERS"]:.4f} |
-    | ACS | {auroc_results["ACS"]:.4f} |
-
-    ## ACS Experiment Results
-
-    """ + results.to_markdown(index=False)
-
-    md_path.write_text(md_text, encoding="utf-8")
-    from experiments.task37_artifacts import write_manifest
+    (RESULTS_DIR / "trust_signal_ablation.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    (RESULTS_DIR / "acs_experiment.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    (RESULTS_DIR / "trust_signal_ablation.md").write_text(md_ab + "\n" + md_sig, encoding="utf-8")
+    (RESULTS_DIR / "acs_experiment.md").write_text(md_ab + "\n" + md_sig, encoding="utf-8")
 
     write_manifest(
         "trust_ablation",
-        config_files=["trust_frozen_config.json"]
+        config_paths=["trust_frozen_config.json", "config/trustrisk.yaml"],
+        seeds={"bootstrap_seed": 42},
+        command="python experiments/run_acs_experiment.py",
     )
     write_manifest(
         "signal_auroc",
-        config_files=["trust_frozen_config.json"]
+        config_paths=["trust_frozen_config.json", "config/trustrisk.yaml"],
+        seeds={"bootstrap_seed": 42},
+        command="python experiments/run_acs_experiment.py",
     )
 
-    print("\nTask 3.6 results saved:")
-    print(json_path)
-    print(csv_path)
-    print(md_path)
+
+def main():
+    print("Running Tasks 3.5 & 3.6: Fold-Isolated CV Ablation & Per-Signal AUROC...")
+    fold_data = collect_fold_signals()
+    df_ab = run_ablation_cv(fold_data)
+    df_sig = compute_signal_statistics_on_alarm_hours(fold_data)
+    write_outputs(df_ab, df_sig)
+    print("\n--- 5-Row CV Ablation ---")
+    print(df_ab[["policy", "w_pcs", "w_uqs", "w_ers", "w_acs", "action_cutoff", "attacks_to_action", "action_fa_hours", "action_fa_events", "mean_delay_hours"]].to_string(index=False))
+    print("\n--- Per-Signal AUROC & Partial rho (Alarm Hours) ---")
+    print(df_sig.to_string(index=False))
+
 
 if __name__ == "__main__":
     main()
