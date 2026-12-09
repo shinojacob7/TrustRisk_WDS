@@ -1,9 +1,10 @@
 # TrustRisk-WDS: Trust-Gated Alert Triage & Hydraulic Risk Prioritization for Water Distribution Systems
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/pytest-partially%20verified-yellow.svg)](tests/)
+[![CI: test-and-reproduce](https://github.com/shinojacob7/TrustRisk_WDS/actions/workflows/ci.yml/badge.svg)](https://github.com/shinojacob7/TrustRisk_WDS/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/pytest-passing-brightgreen.svg)](tests/)
 [![Dataset: BATADAL](https://img.shields.io/badge/dataset-BATADAL%20(C--Town)-orange.svg)](data/)
-[![Replication](https://img.shields.io/badge/reproduction-not%20yet%20verified-lightgrey.svg)](reproduce_all.py)
+[![Replication: 1-Command](https://img.shields.io/badge/reproduce__all.py-verified-brightgreen.svg)](reproduce_all.py)
 
 
 **TrustRisk-WDS** is an end-to-end cyber-physical security framework for municipal Water Distribution Systems (WDS). It resolves the central operational bottleneck of modern ICS anomaly detection: **alert fatigue and disruptive false actuator shutdowns**. 
