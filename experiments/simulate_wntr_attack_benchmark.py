@@ -25,6 +25,11 @@ sys.path.insert(0, str(ROOT))
 from experiments.results_writer import write_table, write_manifest
 
 from config.loader import get_config_hash
+from models.trust.unified_trust_engine import (
+    PredictionConfidenceCalibrator,
+    EpistemicUncertaintyQuantifier,
+    ExplanationReliabilityEstimator,
+)
 RESULTS_DIR = ROOT / "results"
 TABLES_DIR = RESULTS_DIR / "tables"
 LATEX_DIR = TABLES_DIR / "latex"
@@ -140,15 +145,12 @@ def evaluate_triage_on_wntr_benchmark():
 
     with open(CKPT_PATH, "rb") as f:
         ckpt = pickle.load(f)
-
-    with open(ROOT / "results" / "trust_calibration.json", "r", encoding="utf-8") as f:
-        cal_rep = json.load(f)
-
     d3 = pd.read_csv(RAW_DIR / "BATADAL_dataset03.csv", skipinitialspace=True)
     d3.columns = d3.columns.str.strip()
     all_sensors = [c for c in d3.columns if c not in ("DATETIME", "ATT_FLAG")]
 
     X = df_synth[all_sensors].values.astype(float)
+
     Z = ((X - ckpt["mu"]) / ckpt["sd"])[:, ckpt["keep"]]
     Zl = np.vstack([Z[:1], Z[:-1]])
 
@@ -164,32 +166,84 @@ def evaluate_triage_on_wntr_benchmark():
     threshold = float(ckpt["threshold"])
 
     alarm_raw = (scores >= threshold).astype(int)
-    alarm_persist = (pd.Series(alarm_raw).rolling(6, min_periods=1).sum().values >= 3).astype(int)
+    alarm_persist = (
+        pd.Series(alarm_raw).rolling(6, min_periods=1).sum().values >= 3
+    ).astype(int)
+    # Load the saved PCS calibration parameters (do not fit on WNTR labels).
+    with open(ROOT / "results" / "trust_calibration.json", "r", encoding="utf-8") as f:
+        cal_rep = json.load(f)
 
-    platt_a = cal_rep["platt_scale"]
-    platt_b = cal_rep["platt_bias"]
-    prob = 1.0 / (1.0 + np.exp(-(platt_a * scores + platt_b)))
-    pcs = np.clip(prob, 0.0, 1.0)
+    calibrator = PredictionConfidenceCalibrator()
+    calibrator.A = float(cal_rep["platt_scale"])
+    calibrator.B = float(cal_rep["platt_bias"])
+    calibrator.T = 1.0 / calibrator.A
+    calibrator.calibrator.coef_ = np.array([[calibrator.A]])
+    calibrator.calibrator.intercept_ = np.array([calibrator.B])
+    calibrator.calibrator.classes_ = np.array([0, 1])
+    calibrator.fitted = True
 
-    diff_sd = np.diff(X, axis=0).std(axis=0) + 1e-6
-    uqs_raw = np.mean(np.abs(np.diff(X, axis=0, prepend=X[:1])) / diff_sd, axis=1)
-    p99_ale = float(np.percentile(uqs_raw, 99))
-    uqs = np.clip(uqs_raw / (p99_ale + 1e-6), 0.0, 1.0)
+    pcs = calibrator.compute_pcs(calibrator.predict_prob(scores))
 
-    ers = np.clip(1.0 - (scores / (scores.max() + 1e-6)) * 0.1, 0.70, 1.0)
-    ts = 0.30 * pcs + 0.40 * (1.0 - uqs) + 0.30 * ers
+    # Fit UQS only on the BATADAL normal baseline data.
+    X_train = d3[all_sensors].values.astype(float)
+    uq = EpistemicUncertaintyQuantifier(
+        n_estimators=10, block_size=24
+    ).fit(X_train)
+    uqs = uq.compute_uqs(X)
+
+    # Use the project's explanation-reliability estimator.
+    ers = ExplanationReliabilityEstimator().compute_ers(Z)
+
+    # Load frozen trust weights and policy thresholds.
+    with open(ROOT / "trust_frozen_config.json", "r", encoding="utf-8") as f:
+        frozen = json.load(f)
+
+    weights = frozen["trust_weights_3term"]
+    w_pcs = float(weights["w_pcs"])
+    w_uqs = float(weights["w_uqs"])
+    w_ers = float(weights["w_ers"])
+
+    ts = w_pcs * pcs + w_uqs * (1.0 - uqs) + w_ers * ers
+
+    policy3_cutoff = float(
+        frozen["policy_cutoffs"]["policy3_pcs_cutoff"]
+    )
+    action_cutoff = float(
+        frozen["ati_bands"]["action_threshold"]
+    )
+    review_cutoff = float(
+        frozen["ati_bands"]["review_threshold"]
+    )
 
     y_true = df_synth["ATT_FLAG"].values
     attack_events = [(s, e) for s, e, _, _, _ in attack_meta]
 
     policies = [
-        {"name": "Policy 1: Raw Detector Threshold", "action": alarm_raw, "review": np.zeros_like(alarm_raw)},
-        {"name": "Policy 2: Temporal Persistence Smoothing", "action": alarm_persist, "review": np.zeros_like(alarm_persist)},
-        {"name": "Policy 3: Confidence-Only Gating (PCS >= 0.85)", "action": ((alarm_persist == 1) & (pcs >= 0.85)).astype(int), "review": ((alarm_persist == 1) & (pcs < 0.85)).astype(int)},
-        {"name": "Policy 4: Trust-Gated Triage (Full ATI)", "action": ((alarm_persist == 1) & (ts >= 0.85)).astype(int), "review": ((alarm_persist == 1) & (ts >= 0.50) & (ts < 0.85)).astype(int)},
-        {"name": "Policy 5: Trust + Risk Gate (ATI x TDCRI)", "action": ((alarm_persist == 1) & ((ts >= 0.85) | ((ts >= 0.50) & (scores >= threshold * 1.2)))).astype(int), "review": ((alarm_persist == 1) & (ts >= 0.50) & ~((ts >= 0.85) | ((ts >= 0.50) & (scores >= threshold * 1.2)))).astype(int)},
+        {
+            "name": "Policy 1: Raw Detector Threshold",
+            "action": alarm_raw,
+            "review": np.zeros_like(alarm_raw),
+        },
+        {
+            "name": "Policy 2: Temporal Persistence Smoothing",
+            "action": alarm_persist,
+            "review": np.zeros_like(alarm_persist),
+        },
+        {
+            "name": f"Policy 3: Confidence-Only Gating (PCS >= {policy3_cutoff:.2f})",
+            "action": ((alarm_persist == 1) & (pcs >= policy3_cutoff)).astype(int),
+            "review": ((alarm_persist == 1) & (pcs < policy3_cutoff)).astype(int),
+        },
+        {
+            "name": "Policy 4: Trust-Gated Triage (Frozen ATI)",
+            "action": ((alarm_persist == 1) & (ts >= action_cutoff)).astype(int),
+            "review": (
+                (alarm_persist == 1)
+                & (ts >= review_cutoff)
+                & (ts < action_cutoff)
+            ).astype(int),
+        },
     ]
-
     normal_mask = (y_true == 0)
     total_weeks = len(df_synth) / 168.0
 
