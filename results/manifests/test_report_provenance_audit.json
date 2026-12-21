@@ -1,0 +1,25 @@
+{
+  "run_name": "test_report_provenance_audit",
+  "purpose": "Preserve the original October test-report configuration hash and document the December 4 historical correction.",
+  "original_test_evaluation": {
+    "date": "2026-10-19",
+    "commit": "7090278e61508bfe8f5f7ba0613963e60237ebc6",
+    "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee"
+  },
+  "historical_report_correction": {
+    "date": "2026-12-04",
+    "commit": "7252df8229ce9ada8994794929c3b59c5fedd2e0",
+    "config_sha256_recorded_in_report": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c"
+  },
+  "current_report_status": {
+    "file": "results/v3/test_report.json",
+    "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+    "status": "Original October hash preserved"
+  },
+  "current_config_verification": {
+    "file": "config/trustrisk.yaml",
+    "sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+    "verified": true
+  },
+  "note": "The December 4 value is preserved as historical report provenance, not asserted to be the current configuration hash. This audit record does not represent a new experiment run."
+}
