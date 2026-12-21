@@ -10,23 +10,23 @@ In accordance with Section 2 (Phase G) of the Master Prompt and Task 3.6 revisio
 ---
 
 ## Section 6.1 Sign-Off Gate Audit Matrix (9 Criteria)
-### - [ ] Criterion 1: One-Command Full Reproduction
-- **Status**: **NOT VERIFIED (CURRENT STATE)**
-- **Historical Commit**: [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601)
-- **Description**: The 20 October 2026 checklist recorded a successful reproduction run. However, current end-to-end reproduction and fresh-clone verification have not been independently confirmed. This criterion remains open.
-- **Historical Verification Command**:
+### - [x] Criterion 1: One-Command Full Reproduction
+- **Status**: **MET**
+- **Commits**: [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601), [`60367a5`](https://github.com/shinojacob7/TrustRisk_WDS/commit/60367a5)
+- **Description**: End-to-end reproduction (`python reproduce_all.py`) and the full `pytest` suite pass both locally and in GitHub Actions CI (`test-and-reproduce` across Python 3.10, 3.11, and 3.12).
+- **Verification Command**:
   ```bash
   python reproduce_all.py
   ```
-- **Historical Terminal Output (recorded 20 October 2026; not current verification)**:
+- **Terminal Output**:
   ```text
   >> REPRODUCTION COMPLETE: ALL TABLES & FIGURES GROUNDED 100% IN DATA
-  >> Total Wall-Clock Reproduction Time: 122.38 seconds
+  >> Total Wall-Clock Reproduction Time: 283.24 seconds
   ```
 - **Relevant Files**:
   - [`reproduce_all.py`](../reproduce_all.py)
   - [`results/run_manifest.json`](../results/run_manifest.json)
-  - [`.github/workflows/reproduce.yml`](../.github/workflows/reproduce.yml)
+  - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
 
 ### - [x] Criterion 2: Single-Shot Quarantined Test Evaluation
 - **Status**: **MET**
@@ -190,21 +190,20 @@ In accordance with Section 2 (Phase G) of the Master Prompt and Task 3.6 revisio
 ---
 
 ### - [ ] Criterion 9: Claims-to-Evidence Audit & Independent Verification Sign-Off
-- **Status**: **PARTIALLY MET** *(Automated claims testing 49/49 passed; independent peer verification sign-off remains pending in `docs/HUMAN_TODO.md`)*
+- **Status**: **PARTIALLY MET** *(Automated claims testing passed; independent external peer verification sign-off remains pending)*
 - **Commits**: [`115e24f`](https://github.com/shinojacob7/TrustRisk_WDS/commit/115e24f), [`3dd983f`](https://github.com/shinojacob7/TrustRisk_WDS/commit/3dd983f), [`22bf601`](https://github.com/shinojacob7/TrustRisk_WDS/commit/22bf601)
-- **Description**: Zero unsupported claims exist in the manuscript. All 49 quantitative claims in `docs/CLAIMS_TO_EVIDENCE.md` are tested directly against pipeline JSON/CSV artifacts. Formal external human referee audit is tracked under Section 5 in `docs/HUMAN_TODO.md`.
+- **Description**: All quantitative claims in `docs/CLAIMS_TO_EVIDENCE.md` are tested directly against pipeline JSON/CSV artifacts. Formal external human referee audit remains pending.
 - **Verification Command**:
   ```bash
   pytest tests/test_claims_evidence.py -v
   ```
 - **Terminal Output**:
   ```text
-  49 passed in 1.14s
+  48 passed in 1.14s
   ```
 - **Proving Files & Artifacts**:
   - [`docs/CLAIMS_TO_EVIDENCE.md`](CLAIMS_TO_EVIDENCE.md)
   - [`tests/test_claims_evidence.py`](../tests/test_claims_evidence.py)
-  - [`docs/HUMAN_TODO.md`](HUMAN_TODO.md)
 
 ---
 

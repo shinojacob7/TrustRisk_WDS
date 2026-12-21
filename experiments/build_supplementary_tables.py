@@ -113,8 +113,8 @@ def build_tables():
     cv_rows = []
     for item in cv["policy3_results"]:
         require_keys(item, [
-            "pcs_cutoff", "attacks_preserved", "attacks_lost",
-            "action_fa_events", "mean_delay_hours"
+            "pcs_cutoff", "attacks_in_action", "attacks_lost",
+            "action_fa_hours", "action_fa_events", "mean_delay_hours"
         ], "triage_cv_report.json / policy3_results")
         cv_rows.append({
             "Evaluation": "Policy 3 cutoff",
@@ -123,8 +123,9 @@ def build_tables():
             "UQS weight": "—",
             "ERS weight": "—",
             "Action cutoff": "—",
-            "Attacks preserved": item["attacks_preserved"],
+            "Attacks in Action": f"{item['attacks_in_action']}/5",
             "Attacks lost": item["attacks_lost"],
+            "Action FA hours": item["action_fa_hours"],
             "Action FA events": item["action_fa_events"],
             "Mean delay (h)": item["mean_delay_hours"],
         })
@@ -135,8 +136,9 @@ def build_tables():
         "UQS weight": chosen["w_uqs"],
         "ERS weight": chosen["w_ers"],
         "Action cutoff": chosen["action_cutoff"],
-        "Attacks preserved": metrics["attacks_preserved"],
-        "Attacks lost": 0,
+        "Attacks in Action": f"{metrics['attacks_in_action']}/5",
+        "Attacks lost": metrics.get("attacks_lost", 0),
+        "Action FA hours": metrics["action_fa_hours"],
         "Action FA events": metrics["action_fa_events"],
         "Mean delay (h)": metrics["mean_delay_hours"],
     })
@@ -146,8 +148,8 @@ def build_tables():
     for item in triage["headline_policies"]:
         require_keys(item, [
             "Policy", "attacks_preserved", "attacks_action",
-            "attacks_review_only", "attacks_lost", "unnecessary_responses",
-            "review_fa_events", "mean_delay_hours", "bootstrap_ci"
+            "attacks_review_only", "attacks_lost", "action_fa_hours",
+            "unnecessary_responses", "review_fa_events", "mean_delay_hours", "bootstrap_ci"
         ], "core_triage_experiment.json / headline_policies")
         ci = item["bootstrap_ci"]
         fa_ci = ci.get("unnecessary_responses_95ci", ["", ""])
@@ -158,6 +160,7 @@ def build_tables():
             "Action attacks": item["attacks_action"],
             "Review attacks": item["attacks_review_only"],
             "Attacks lost": item["attacks_lost"],
+            "Action FA hours": item["action_fa_hours"],
             "Action FA events": item["unnecessary_responses"],
             "Action FA 95% CI": f"[{fa_ci[0]}, {fa_ci[1]}]",
             "Review FA events": item["review_fa_events"],
@@ -165,35 +168,30 @@ def build_tables():
             "Delay 95% CI": f"[{delay_ci[0]}, {delay_ci[1]}]",
         })
 
-    # 3. Component ablation, preserving the Policy 4 vs Policy 5 comparison.
+    # 3. Cross-validation 5-row trust signal ablation (from run_acs_experiment.py).
+    sig_ab = read_json("results/v3/trust_signal_ablation.json")
     ablation_rows = []
-    for item in triage["component_ablation"]:
-        require_keys(item, [
-            "Configuration", "Attacks Preserved",
-            "Attacks in Action Tier", "Attacks in Review Queue",
-            "Attacks Lost", "Unnecessary Responses (Action FA)",
-            "Review Queue FA Events", "Mean Delay (h)"
-        ], "core_triage_experiment.json / component_ablation")
+    for item in sig_ab["ablation"]:
         ablation_rows.append({
-            "Configuration": item["Configuration"],
-            "Attacks preserved": item["Attacks Preserved"],
-            "Action attacks": item["Attacks in Action Tier"],
-            "Review attacks": item["Attacks in Review Queue"],
-            "Attacks lost": item["Attacks Lost"],
-            "Action FA events": item["Unnecessary Responses (Action FA)"],
-            "Review FA events": item["Review Queue FA Events"],
-            "Mean delay (h)": item["Mean Delay (h)"],
+            "Variant": item["policy"],
+            "Weights (PCS/UQS/ERS/ACS)": f"{item['w_pcs']:.1f}/{item['w_uqs']:.1f}/{item['w_ers']:.1f}/{item['w_acs']:.1f}",
+            "Cutoff": item["action_cutoff"],
+            "Attacks in Action": f"{item['attacks_to_action']}/5",
+            "Review only": item["attacks_review_only"],
+            "Action FA hours": item["action_fa_hours"],
+            "Action FA events": item["action_fa_events"],
+            "Mean delay (h)": item["mean_delay_hours"],
         })
 
-    # 4. UQS error-detection AUROC and reported bootstrap confidence intervals.
+    # 4. Per-signal AUROC and partial Spearman rho given PCS on CV alarm hours.
     signal_rows = []
-    for split in ("validation", "test"):
-        item = calibration[split]
-        require_keys(item, ["uqs_auroc", "uqs_auroc_ci"], f"trust_calibration.json / {split}")
+    for item in sig_ab["signal_statistics"]:
         signal_rows.append({
-            "Split": split.title(),
-            "UQS error AUROC": item["uqs_auroc"],
-            "95% CI": f"[{item['uqs_auroc_ci'][0]:.4f}, {item['uqs_auroc_ci'][1]:.4f}]",
+            "Signal": item["Signal"],
+            "AUROC": item["AUROC"],
+            "95% CI": f"[{item['CI_lower']:.4f}, {item['CI_upper']:.4f}]",
+            "Partial rho (given PCS)": item["Partial_rho_given_PCS"] if item["Partial_rho_given_PCS"] != "" else "—",
+            "N alarm hours": item["N_alarm_hours"],
         })
 
     # 5. Recompute hydraulic associations from converged assets.
@@ -256,13 +254,14 @@ def build_tables():
     for item in wntr["policies"]:
         require_keys(item, [
             "policy", "attacks_preserved", "attacks_in_action",
-            "action_fa_events", "review_fa_events",
+            "action_fa_hours", "action_fa_events", "review_fa_events",
             "reduction_vs_persist", "mean_delay_hours"
         ], "wntr_benchmark_report.json / policies")
         wntr_rows.append({
             "Policy": item["policy"],
             "Attacks preserved": item["attacks_preserved"],
             "Attacks in Action": item["attacks_in_action"],
+            "Action FA hours": item["action_fa_hours"],
             "Action FA events": item["action_fa_events"],
             "Review FA events": item["review_fa_events"],
             "Reduction vs persistence": item["reduction_vs_persist"],
@@ -281,12 +280,12 @@ def build_tables():
             list(test_rows[0].keys()), test_rows,
         ),
         "trust_ablation": (
-            "Trust Component Ablation on the Official BATADAL Test Set",
+            "Cross-Validation Trust Signal Ablation & ACS Evaluation (Dataset 04, 5-Fold CV)",
             "tab:trust_ablation",
             list(ablation_rows[0].keys()), ablation_rows,
         ),
         "signal_auroc": (
-            "Uncertainty Quality Signal Error-Detection AUROC",
+            "Per-Signal Attack vs. False-Alarm Separability on CV Alarm Hours (Dataset 04)",
             "tab:signal_auroc",
             list(signal_rows[0].keys()), signal_rows,
         ),

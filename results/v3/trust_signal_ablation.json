@@ -1,34 +1,115 @@
-[
+{
+  "dataset": "BATADAL_dataset04",
+  "evaluation": "5-fold leave-one-attack-event-out CV (fold-isolated ERS)",
+  "official_test_used": false,
+  "ablation": [
     {
-        "policy":"Full Trust",
-        "attacks_preserved":"5\/5",
-        "attacks_lost":0,
-        "action_fa_events":4,
-        "review_fa_events":12,
-        "mean_delay_hours":0.0
+      "policy": "Full Trust (PCS+UQS+ERS)",
+      "w_pcs": 0.4,
+      "w_uqs": 0.5,
+      "w_ers": 0.1,
+      "w_acs": 0.0,
+      "action_cutoff": 0.7,
+      "attacks_to_action": 5,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 10,
+      "action_fa_events": 10,
+      "mean_delay_hours": 16.0
     },
     {
-        "policy":"Without PCS",
-        "attacks_preserved":"5\/5",
-        "attacks_lost":0,
-        "action_fa_events":1,
-        "review_fa_events":14,
-        "mean_delay_hours":9.0
+      "policy": "Without UQS (PCS+ERS)",
+      "w_pcs": 0.5,
+      "w_uqs": 0.0,
+      "w_ers": 0.5,
+      "w_acs": 0.0,
+      "action_cutoff": 0.95,
+      "attacks_to_action": 5,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 24,
+      "action_fa_events": 15,
+      "mean_delay_hours": 9.4
     },
     {
-        "policy":"Without UQS",
-        "attacks_preserved":"5\/5",
-        "attacks_lost":0,
-        "action_fa_events":10,
-        "review_fa_events":10,
-        "mean_delay_hours":0.0
+      "policy": "Without ERS (PCS+UQS)",
+      "w_pcs": 0.4,
+      "w_uqs": 0.6,
+      "w_ers": 0.0,
+      "w_acs": 0.0,
+      "action_cutoff": 0.65,
+      "attacks_to_action": 5,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 10,
+      "action_fa_events": 10,
+      "mean_delay_hours": 16.0
     },
     {
-        "policy":"Without ERS",
-        "attacks_preserved":"5\/5",
-        "attacks_lost":0,
-        "action_fa_events":2,
-        "review_fa_events":10,
-        "mean_delay_hours":10.0
+      "policy": "PCS Only",
+      "w_pcs": 1.0,
+      "w_uqs": 0.0,
+      "w_ers": 0.0,
+      "w_acs": 0.0,
+      "action_cutoff": 0.95,
+      "attacks_to_action": 5,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 27,
+      "action_fa_events": 18,
+      "mean_delay_hours": 9.4
+    },
+    {
+      "policy": "With ACS (PCS+UQS+ERS+ACS)",
+      "w_pcs": 0.2,
+      "w_uqs": 0.2,
+      "w_ers": 0.3,
+      "w_acs": 0.3,
+      "action_cutoff": 0.7,
+      "attacks_to_action": 5,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "action_fa_hours": 8,
+      "action_fa_events": 8,
+      "mean_delay_hours": 15.2
     }
-]
+  ],
+  "signal_statistics": [
+    {
+      "Signal": "PCS",
+      "AUROC": 0.7723,
+      "CI_lower": 0.6618,
+      "CI_upper": 0.8607,
+      "Partial_rho_given_PCS": "",
+      "Partial_p_value": "",
+      "N_alarm_hours": 245
+    },
+    {
+      "Signal": "UQS",
+      "AUROC": 0.6403,
+      "CI_lower": 0.5605,
+      "CI_upper": 0.7179,
+      "Partial_rho_given_PCS": 0.0478,
+      "Partial_p_value": 0.456,
+      "N_alarm_hours": 245
+    },
+    {
+      "Signal": "ERS",
+      "AUROC": 0.7293,
+      "CI_lower": 0.646,
+      "CI_upper": 0.8216,
+      "Partial_rho_given_PCS": 0.1473,
+      "Partial_p_value": 0.021,
+      "N_alarm_hours": 245
+    },
+    {
+      "Signal": "ACS",
+      "AUROC": 0.7502,
+      "CI_lower": 0.6143,
+      "CI_upper": 0.8531,
+      "Partial_rho_given_PCS": 0.3997,
+      "Partial_p_value": 0.0,
+      "N_alarm_hours": 245
+    }
+  ]
+}

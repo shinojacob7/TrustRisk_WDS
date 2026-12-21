@@ -1,6 +1,6 @@
-policy,attacks_to_action,attacks_review_only,attacks_lost,action_fa_events,review_fa_events,action_fa_hours,review_fa_hours,mean_delay_hours
-Full Trust,2,3,0,4,16,4,50,14.6
-Without UQS,5,0,0,13,15,38,22,9.4
-Without ERS,0,5,0,2,16,2,17,11.4
-PCS Only,5,0,0,13,7,34,7,9.4
-With ACS,2,3,0,0,17,0,45,14.0
+policy,w_pcs,w_uqs,w_ers,w_acs,action_cutoff,attacks_to_action,attacks_review_only,attacks_lost,action_fa_hours,action_fa_events,mean_delay_hours
+Full Trust (PCS+UQS+ERS),0.4,0.5,0.1,0.0,0.7,5,0,0,10,10,16.0
+Without UQS (PCS+ERS),0.5,0.0,0.5,0.0,0.95,5,0,0,24,15,9.4
+Without ERS (PCS+UQS),0.4,0.6,0.0,0.0,0.65,5,0,0,10,10,16.0
+PCS Only,1.0,0.0,0.0,0.0,0.95,5,0,0,27,18,9.4
+With ACS (PCS+UQS+ERS+ACS),0.2,0.2,0.3,0.3,0.7,5,0,0,8,8,15.2
