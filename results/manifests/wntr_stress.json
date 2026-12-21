@@ -2,7 +2,7 @@
   "run_name": "wntr_stress",
   "commit_hash": "dd20a12ac6b2f556735815718e4e640c014b1fd1",
   "config_sha256": {
-    "trust_frozen_config.json": "5eb975e523a19573f323addb762d61f0446ee94d862cae1cca7c654f7f2441ff"
+    "trust_frozen_config.json": "f5147f84f7f0f619e9eb7bca4a10b623cc1b8e3cda92226c69149667a7fc0af3"
   },
   "random_seeds": [42],
   "date": "2026-12-18T20:54:08.141486+05:30",
