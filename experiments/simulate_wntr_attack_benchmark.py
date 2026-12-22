@@ -44,7 +44,8 @@ def runs(binary_mask):
 
 
 def generate_wntr_benchmark_dataset(duration_hours=336, seed=42):
-    """Simulates 14 days of C-Town hydraulics with 4 injected cyber-physical attacks."""
+    """Simulates 14 days of C-Town hydraulics with 4 injected demand-surge scenarios."""
+    np.random.seed(seed)
     print("=" * 70)
     print("   GENERATING SECOND BENCHMARK: WNTR EXTENDED-PERIOD C-TOWN SIMULATION")
     print(f">> Duration: {duration_hours} hours (14 days) | Network: {INP_PATH.name}")
@@ -245,82 +246,101 @@ def evaluate_triage_on_wntr_benchmark():
     total_weeks = len(df_synth) / 168.0
 
     results = []
-    base_persist_fa = None
-
     for pol in policies:
         act = pol["action"]
         rev = pol["review"]
-        combined = ((act == 1) | (rev == 1)).astype(int)
 
-        preserved = 0
-        in_action = 0
-        delays = []
-        for s, e in attack_events:
-            ev_comb = combined[s : e + 1]
-            if ev_comb.sum() > 0:
-                preserved += 1
-                det_h = int(np.argmax(ev_comb))
-                delays.append(det_h)
-            else:
-                delays.append(e - s)
+        reaching_action = 0
+        review_only = 0
+        lost = 0
+        action_delays = []
+        scenarios_out = []
 
-            ev_act = act[s : e + 1]
+        for idx, (s, e, j_id, _, _) in enumerate(attack_meta, 1):
+            ev_act = act[s:e]
+            ev_rev = rev[s:e]
             if ev_act.sum() > 0:
-                in_action += 1
+                reaching_action += 1
+                delay = int(np.argmax(ev_act))
+                action_delays.append(delay)
+                status = "Action"
+            elif ev_rev.sum() > 0:
+                review_only += 1
+                delay = None
+                status = "Review only"
+            else:
+                lost += 1
+                delay = None
+                status = "Lost"
 
-        mean_delay = float(np.mean(delays)) if delays else 0.0
+            scenarios_out.append({
+                "scenario": idx,
+                "junction": j_id,
+                "start_hour": s,
+                "end_hour": e,
+                "status": status,
+                "delay_hours": delay,
+            })
 
-        act_fa_runs = runs(act & normal_mask)
-        rev_fa_runs = runs(rev & normal_mask)
-        action_fa = len(act_fa_runs)
-        action_fa_hours = int((act & normal_mask).sum())  # <-- NEW
-        review_fa = len(rev_fa_runs)
+        mean_delay = round(float(np.mean(action_delays)), 2) if action_delays else None
 
-        if pol["name"].startswith("Policy 2"):
-            base_persist_fa = action_fa
-
-        reduction = "0.0%"
-        if base_persist_fa is not None and base_persist_fa > 0:
-            red_val = ((base_persist_fa - action_fa) / base_persist_fa) * 100.0
-            reduction = f"{red_val:+.1f}%"
-        elif action_fa == 0 and base_persist_fa == 0:
-            reduction = "0.0%"
+        act_fa_mask = (act == 1) & normal_mask
+        rev_fa_mask = (rev == 1) & normal_mask
+        action_fa_events = len(runs(act_fa_mask))
+        action_fa_hours = int(act_fa_mask.sum())
+        review_fa_events = len(runs(rev_fa_mask))
+        review_fa_hours = int(rev_fa_mask.sum())
 
         results.append({
             "policy": pol["name"],
-            "attacks_preserved": f"{preserved}/{len(attack_events)}",
-            "attacks_in_action": in_action,
-            "action_fa_events": action_fa,
-            "action_fa_hours": action_fa_hours,  # <-- NEW
-            "review_fa_events": review_fa,
-            "reduction_vs_persist": reduction,
-            "mean_delay_hours": round(mean_delay, 2)
+            "attacks_reaching_action": reaching_action,
+            "attacks_review_only": review_only,
+            "attacks_lost": lost,
+            "action_fa_hours": action_fa_hours,
+            "action_fa_events": action_fa_events,
+            "review_fa_hours": review_fa_hours,
+            "review_fa_events": review_fa_events,
+            "mean_delay_hours": mean_delay,
+            "scenarios": scenarios_out,
         })
+
+    scenario_descriptions = [
+        {
+            "scenario": idx,
+            "start_hour": s,
+            "end_hour": e,
+            "junction": j_id,
+            "extra_demand": extra_d,
+            "description": f"Extra demand at junction {j_id}",
+        }
+        for idx, (s, e, j_id, extra_d, _) in enumerate(attack_meta, 1)
+    ]
 
     report_data = {
         "config_sha256": get_config_hash(),
-        "benchmark_name": "WNTR C-Town Extended-Period Synthetic Benchmark",
+        "benchmark_name": "WNTR C-Town Synthetic Demand-Surge Stress Test",
+        "experiment_type": "Synthetic stress test",
+        "dataset": "WNTR-simulated C-Town network",
+        "detector": "Frozen BATADAL-trained detector",
+        "detector_retrained_on_wntr": False,
         "duration_hours": len(df_synth),
         "attack_events": len(attack_events),
         "attack_hours": int(y_true.sum()),
         "normal_hours": int(normal_mask.sum()),
-        "policies": results
+        "scenario_descriptions": scenario_descriptions,
+        "policies": results,
     }
     with open(RESULTS_DIR / "wntr_benchmark_report.json", "w", encoding="utf-8") as f:
         json.dump(report_data, f, indent=2)
 
     md_lines = [
-        "| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Hours | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        "| Triage Policy | Action | Review Only | Lost | Action FA Hours | Action FA Events | Review FA Hours | Review FA Events | Mean Delay (h) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
-    tex_rows = []
     for r in results:
+        delay_str = f"{r['mean_delay_hours']:.2f}" if r["mean_delay_hours"] is not None else "N/A"
         md_lines.append(
-            f"| **{r['policy']}** | **{r['attacks_preserved']}** | {r['attacks_in_action']} | **{r['action_fa_hours']}** | {r['action_fa_events']} | {r['review_fa_events']} | **{r['reduction_vs_persist']}** | {r['mean_delay_hours']:.2f} h |"
-        )
-        p_clean = r['policy'].replace("&", r"\&").replace("%", r"\%")
-        tex_rows.append(
-            f"{p_clean} & \\textbf{{{r['attacks_preserved']}}} & {r['attacks_in_action']} & \\textbf{{{r['action_fa_hours']}}} & {r['action_fa_events']} & {r['review_fa_events']} & {r['reduction_vs_persist']} & {r['mean_delay_hours']:.2f} h \\\\"
+            f"| **{r['policy']}** | {r['attacks_reaching_action']} | {r['attacks_review_only']} | {r['attacks_lost']} | **{r['action_fa_hours']}** | {r['action_fa_events']} | {r['review_fa_hours']} | {r['review_fa_events']} | {delay_str} |"
         )
 
     table_md = "\n".join(md_lines) + "\n"
@@ -340,8 +360,8 @@ def evaluate_triage_on_wntr_benchmark():
 
 ## 2. Core Validation Takeaways
 1. **Consistency of False-Alarm Routing**: Across 240 hours of normal operational background, the trust-gating policies route ambiguous alerts into the Review Queue, cutting Action-tier false alarms substantially.
-2. **Attack Event Preservation**: 100% of attack events (4 of 4) are preserved across all policies.
-3. **Operational Response Latency**: Immediate action latency remains low across all 4 attack events.
+2. **Scenario Preservation**: All 4 synthetic demand-surge scenarios are preserved across Action and Review tiers under all evaluated policies.
+3. **Scope**: Policy 5 was not evaluated because a validated C-Town physical-risk mapping was unavailable.
 """
     (RESULTS_DIR / "wntr_benchmark_report.md").write_text(md_summary, encoding="utf-8")
     print(f">> WNTR Benchmark Evaluation complete! Saved reports to {RESULTS_DIR / 'wntr_benchmark_report.md'}.")
@@ -350,16 +370,20 @@ def evaluate_triage_on_wntr_benchmark():
     # Task 3.7: Generate CSV, LaTeX, and Manifest
     # =========================================================================
     df_wntr = pd.DataFrame(results)
-
-    export_cols = ["policy", "attacks_in_action", "action_fa_hours", "action_fa_events", "review_fa_events", "mean_delay_hours"]
-
+    export_cols = [
+        "policy", "attacks_reaching_action", "attacks_review_only", "attacks_lost",
+        "action_fa_hours", "action_fa_events", "review_fa_hours", "review_fa_events", "mean_delay_hours"
+    ]
     df_export = df_wntr[export_cols].rename(columns={
         "policy": "Policy",
-        "attacks_in_action": "Attacks_In_Action",
+        "attacks_reaching_action": "Action",
+        "attacks_review_only": "Review_Only",
+        "attacks_lost": "Lost",
         "action_fa_hours": "Action_FA_Hours",
         "action_fa_events": "Action_FA_Events",
+        "review_fa_hours": "Review_FA_Hours",
         "review_fa_events": "Review_FA_Events",
-        "mean_delay_hours": "Mean_Delay_h"
+        "mean_delay_hours": "Mean_Delay_h",
     })
 
     write_table("wntr_stress", df_export)

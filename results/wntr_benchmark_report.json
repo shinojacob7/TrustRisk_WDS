@@ -1,5 +1,5 @@
 {
-  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
+  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c",
   "benchmark_name": "WNTR C-Town Synthetic Demand-Surge Stress Test",
   "experiment_type": "Synthetic stress test",
   "dataset": "WNTR-simulated C-Town network",
@@ -182,12 +182,12 @@
     {
       "policy": "Policy 4: Trust-Gated Triage (Frozen ATI)",
       "attacks_reaching_action": 0,
-      "attacks_review_only": 4,
-      "attacks_lost": 0,
+      "attacks_review_only": 2,
+      "attacks_lost": 2,
       "action_fa_hours": 0,
       "action_fa_events": 0,
-      "review_fa_hours": 20,
-      "review_fa_events": 4,
+      "review_fa_hours": 0,
+      "review_fa_events": 0,
       "mean_delay_hours": null,
       "scenarios": [
         {
@@ -203,7 +203,7 @@
           "junction": "J422",
           "start_hour": 120,
           "end_hour": 144,
-          "status": "Review only",
+          "status": "Lost",
           "delay_hours": null
         },
         {
@@ -219,7 +219,7 @@
           "junction": "J269",
           "start_hour": 264,
           "end_hour": 288,
-          "status": "Review only",
+          "status": "Lost",
           "delay_hours": null
         }
       ]

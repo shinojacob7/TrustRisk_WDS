@@ -3,4 +3,4 @@
 | **Policy 1: Raw Detector Threshold** | **4/4** | 4 | **34** | 12 | 0 | **-200.0%** | 0.00 h |
 | **Policy 2: Temporal Persistence Smoothing** | **4/4** | 4 | **37** | 4 | 0 | **+0.0%** | 1.50 h |
 | **Policy 3: Confidence-Only Gating (PCS >= 0.90)** | **4/4** | 3 | **14** | 3 | 4 | **+25.0%** | 1.67 h |
-| **Policy 4: Trust-Gated Triage (Frozen ATI)** | **4/4** | 0 | **0** | 0 | 4 | **+100.0%** | N/A |
+| **Policy 4: Trust-Gated Triage (Frozen ATI)** | **2/4** | 0 | **0** | 0 | 0 | **+100.0%** | N/A |

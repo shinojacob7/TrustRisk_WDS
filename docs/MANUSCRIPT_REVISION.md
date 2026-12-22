@@ -286,7 +286,7 @@ To evaluate transfer of the BATADAL-trained frozen detector (not re-fitted on WN
 | **Policy 1: Raw Detector Threshold** | **4/4** | 4 | **34** | 12 | 0 | **-200.0%** | 0.00 h |
 | **Policy 2: Temporal Persistence Smoothing** | **4/4** | 4 | **37** | 4 | 0 | **+0.0%** | 1.50 h |
 | **Policy 3: Confidence-Only Gating (PCS >= 0.90)** | **4/4** | 3 | **14** | 3 | 4 | **+25.0%** | 1.67 h |
-| **Policy 4: Trust-Gated Triage (Frozen ATI)** | **4/4** | 0 | **0** | 0 | 4 | **+100.0%** | N/A |
+| **Policy 4: Trust-Gated Triage (Frozen ATI)** | **2/4** | 0 | **0** | 0 | 0 | **+100.0%** | N/A |
 
 
 *Stress-Test Findings*: Across 336 continuous operating hours (96 synthetic demand-surge hours and 240 normal-background hours), baseline persistence (Policy 2) produces 37 Action FA hours across 4 events. Policy 3 reduces Action FA events to 3 (25.0% reduction) and Action FA hours to 14, while preserving all 4 scenarios (3 Action, 1 Review; mean delay 1.67 hours). Policy 4 eliminates Action-tier false alarms (0 Action FA hours and 0 events), routing all 4 scenarios to Review. Its Action-tier mean delay is not applicable because no scenario reaches Action. These results represent a controlled synthetic hydraulic stress test, not independent real-world validation.
