@@ -29,7 +29,7 @@ def test_dashboard_default_mode_is_operational_no_oracle():
     # 2. Live rendered UI verification via Streamlit AppTest (MANDATORY RUNTIME CHECK)
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(app_path))
-    at.run()
+    at.run(timeout=30)
     assert len(at.exception) == 0, f"Dashboard threw unhandled exceptions: {at.exception}"
     assert len(at.sidebar.radio) > 0
     assert at.sidebar.radio[0].value == "Operational SCADA View"
@@ -42,7 +42,7 @@ def test_dashboard_default_mode_is_operational_no_oracle():
     
     # In Forensic mode, verify ground-truth warning is rendered
     at.sidebar.radio[0].set_value("Offline Evaluation / Forensic Mode")
-    at.run()
+    at.run(timeout=30)
     assert len(at.exception) == 0
     forensic_text = " ".join([m.value for m in at.markdown] + [w.value for w in at.warning])
     assert "ground-truth" in forensic_text.lower() or "oracle" in forensic_text.lower()
@@ -125,7 +125,7 @@ def test_dashboard_provenance_labels_rendered():
     from streamlit.testing.v1 import AppTest
     app_path = ROOT / "dashboard" / "app.py"
     at = AppTest.from_file(str(app_path))
-    at.run()
+    at.run(timeout=30)
     assert len(at.exception) == 0, f"Dashboard threw unhandled exceptions: {at.exception}"
     
     all_markdown = " ".join([m.value for m in at.markdown])

@@ -191,12 +191,12 @@ TrustRisk-WDS/
 
 ## Scientific Rigor & Methodological Guarantees
 
-<<<<<<< HEAD
 - **Test Set Protocol & Usage**: The detector hyperparameters, threshold, and persistence rule were frozen before the first official test evaluation on 19 October 2026. The official test set was subsequently used for downstream triage/trust evaluation on 3 December and again on 4 December 2026. These later evaluations are exploratory because test labels had already been visible and must not be treated as independent validation. All known test-set uses, their configurations, purposes, and provenance are documented in `docs/TEST_SET_USAGE.md`. A correction run must also be recorded as an additional test-set use. The test-set rerun blocker protects against unintended repeated detector sweeps.
+
+  Historical detector-freeze record: The detector hyperparameters, threshold and persistence rule were frozen and committed (frozen_config.json, SHA-256 recorded) before the first test evaluation. The official test set was therefore used once for the detector. Downstream triage/trust components were developed after the test labels had been visible; their results are reported as exploratory unless their parameters were selected on Dataset 04 validation data only, as documented in `docs/TEST_SET_USAGE.md` and `config/trustrisk.yaml`.
 
 - **Validation-Only Trust Parameter Selection**: Trust Score weights and triage cutoffs are selected using BATADAL Dataset 04 through five-fold leave-one-attack-event-out cross-validation. PCS weights range from 0.30 to 0.70 in steps of 0.05, and UQS weights range from 0.00 to 0.40 in steps of 0.05. ERS weight is calculated as `1 - PCS weight - UQS weight`, retaining only non-negative values. Action cutoffs are 0.70, 0.75, 0.80, and 0.85; the Review cutoff is fixed at 0.50. Policy 3 separately evaluates PCS cutoffs of 0.70, 0.75, 0.80, 0.85, and 0.90. Selection first requires preservation of all five validation attack events, then minimizes Action-tier false-alarm events and mean alert delay. Ties prefer higher PCS weight and then a higher Action cutoff. See `experiments/run_triage_cv.py` for the implementation.
 -
->>>>>>> ece7f9f (Complete WNTR trust evaluation and test-set provenance corrections)
 
 - **Label Integrity**: Unlabelled rows (`-999` in Dataset 04) are strictly quarantined (`LABEL = -999, TRAIN_MASK = 0, EVAL_MASK = 0`) and never assumed normal.
 - **Honest Metric Reporting**: We mandate that pointwise metrics are reported side-by-side with point-adjusted metrics to prevent inflated performance claims.
