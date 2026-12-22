@@ -359,18 +359,18 @@ def test_clm_46_wntr_benchmark_summary(artifacts):
 def test_clm_47_wntr_policy_false_alarm_routing(artifacts):
     policies = artifacts["wntr_rep"]["policies"]
 
+    assert len(policies) == 4
+
     p2 = policies[1]
     p3 = policies[2]
     p4 = policies[3]
-    p5 = policies[4]
 
     assert p2["action_fa_events"] == 4
     assert p3["action_fa_events"] == 3
-    assert p4["action_fa_events"] == 4
-    assert p5["action_fa_events"] == 3
+    assert p4["action_fa_events"] == 0
+    assert p4["review_fa_events"] == 4
 
-    assert all(p["attacks_preserved"] == "4/4" for p in policies)
-
+    assert all(p["attacks_lost"] == 0 for p in policies)
 
 def test_clm_48_risk_validation_correlations(artifacts):
     df = artifacts["df_risk"]

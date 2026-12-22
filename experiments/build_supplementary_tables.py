@@ -253,21 +253,25 @@ def build_tables():
     wntr_rows = []
     for item in wntr["policies"]:
         require_keys(item, [
-            "policy", "attacks_preserved", "attacks_in_action",
-            "action_fa_hours", "action_fa_events", "review_fa_events",
-            "reduction_vs_persist", "mean_delay_hours"
+            "policy", "attacks_reaching_action", "attacks_review_only",
+            "attacks_lost", "action_fa_hours", "action_fa_events",
+            "review_fa_events", "mean_delay_hours"
         ], "wntr_benchmark_report.json / policies")
+
+        total_attacks = wntr["attack_events"]
+        preserved = total_attacks - item["attacks_lost"]
+
         wntr_rows.append({
             "Policy": item["policy"],
-            "Attacks preserved": item["attacks_preserved"],
-            "Attacks in Action": item["attacks_in_action"],
+            "Attacks preserved": f"{preserved}/{total_attacks}",
+            "Attacks in Action": item["attacks_reaching_action"],
+            "Attacks Review-only": item["attacks_review_only"],
+            "Attacks lost": item["attacks_lost"],
             "Action FA hours": item["action_fa_hours"],
             "Action FA events": item["action_fa_events"],
             "Review FA events": item["review_fa_events"],
-            "Reduction vs persistence": item["reduction_vs_persist"],
             "Mean delay (h)": item["mean_delay_hours"],
         })
-
     return {
         "triage_cv": (
             "Dataset 04 Trust-Gated Triage Cross-Validation",

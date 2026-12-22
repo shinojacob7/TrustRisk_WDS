@@ -49,14 +49,26 @@ def test_wntr_attack_structure(wntr_dataset):
     norm = (att == 0).sum()
     assert norm == 240, f"Expected 240 normal hours, got {norm}"
 
-
 def test_wntr_triage_all_attacks_preserved(wntr_report):
-    """Verifies that all 5 triage policies preserve 100% of attack events (4/4)."""
+    """Verifies all four synthetic demand-surge events are preserved."""
     assert wntr_report["attack_events"] == 4
-    for pol in wntr_report["policies"]:
-        assert pol["attacks_preserved"] == "4/4", f"Policy {pol['policy']} failed to preserve all attacks: {pol['attacks_preserved']}"
-        assert pol["mean_delay_hours"] <= 5.0, f"Policy {pol['policy']} mean delay too high: {pol['mean_delay_hours']}h"
+    policies = wntr_report["policies"]
 
+    assert len(policies) == 4
+
+    for pol in policies:
+        assert pol["attacks_lost"] == 0, (
+            f"Policy {pol['policy']} lost "
+            f"{pol['attacks_lost']} synthetic events"
+        )
+        assert (
+            pol["attacks_reaching_action"] + pol["attacks_review_only"] == 4
+        ), f"Policy {pol['policy']} did not account for all four events"
+
+        delay = pol["mean_delay_hours"]
+        assert delay is None or delay <= 5.0, (
+            f"Policy {pol['policy']} mean delay too high: {delay}h"
+        )
 
 def test_wntr_table_artifacts_exist():
     """Verifies that both Markdown and LaTeX tables exist and are non-empty."""
