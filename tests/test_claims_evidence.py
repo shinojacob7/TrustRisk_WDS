@@ -270,15 +270,15 @@ def test_clm_33_policy4_fa_reduction(artifacts):
 
 def test_clm_34_policy4_attacks_preserved(artifacts):
     p4 = artifacts["triage_exp"]["headline_policies"][3]
-    assert p4["attacks_preserved"] == "7/7"
-    assert "7/7" in artifacts["manuscript"]
+    assert p4["attacks_preserved"] == "5/7"
+    assert "5/7" in artifacts["manuscript"]
 
 
 def test_clm_35_policy4_mean_delay(artifacts):
     p4 = artifacts["triage_exp"]["headline_policies"][3]
-    assert pytest.approx(p4["mean_delay_hours"], abs=1e-2) == 10.14
-    assert "10.14" in artifacts["readme"]
-    assert "10.14" in artifacts["manuscript"]
+    assert pytest.approx(p4["mean_delay_hours"], abs=1e-2) == 19.43
+    assert "19.43" in artifacts["readme"]
+    assert "19.43" in artifacts["manuscript"]
 
 
 def test_clm_36_policy5_action_fa(artifacts):
@@ -288,14 +288,14 @@ def test_clm_36_policy5_action_fa(artifacts):
 
 def test_clm_37_policy5_attacks_preserved(artifacts):
     p5 = artifacts["triage_exp"]["headline_policies"][4]
-    assert p5["attacks_preserved"] == "7/7"
+    assert p5["attacks_preserved"] == "5/7"
 
 
 def test_clm_38_policy5_mean_delay(artifacts):
     p5 = artifacts["triage_exp"]["headline_policies"][4]
-    assert pytest.approx(p5["mean_delay_hours"], abs=1e-2) == 6.86
-    assert "6.86" in artifacts["readme"]
-    assert "6.86" in artifacts["manuscript"]
+    assert pytest.approx(p5["mean_delay_hours"], abs=1e-2) == 15.86
+    assert "15.86" in artifacts["readme"]
+    assert "15.86" in artifacts["manuscript"]
 
 
 def test_clm_39_physical_gnn_f1(artifacts):

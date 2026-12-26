@@ -44,7 +44,7 @@ def test_authoritative_config_exists_and_valid():
     w = trust["weights"]
     assert pytest.approx(w["w1"] + w["w2"] + w["w3"] + w["w4"], 1e-4) == 1.0
     assert pytest.approx(w["w_pcs_3term"] + w["w_uqs_3term"] + w["w_ers_3term"], 1e-4) == 1.0
-    assert trust["ati_bands"]["action_threshold"] == 0.85
+    assert trust["ati_bands"]["action_threshold"] == 0.70
     assert trust["ati_bands"]["review_threshold"] == 0.50
     assert trust["hrs"]["rolling_window_hours"] == 168
 
@@ -144,5 +144,5 @@ def test_code_constants_match_config():
     assert pytest.approx(ute.w_ers) == w_cfg["w_ers_3term"]
 
     # Verify ATI band assignment boundaries
-    bands = ute.assign_ati_bands([0.85, 0.79, 0.50, 0.49])
+    bands = ute.assign_ati_bands([0.85, 0.69, 0.50, 0.49])
     assert list(bands) == ["ACTION", "REVIEW", "REVIEW", "MONITOR"]

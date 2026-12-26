@@ -423,12 +423,14 @@ class UnifiedTrustEngine:
             self.w_uqs = float(w_uqs)
             self.w_ers = float(w_ers)
         else:
-            self.w_pcs = float(w_cfg.get("w_pcs_3term", frozen_w.get("w_pcs", 0.30)))
-            self.w_uqs = float(w_cfg.get("w_uqs_3term", frozen_w.get("w_uqs", 0.40)))
-            self.w_ers = float(w_cfg.get("w_ers_3term", frozen_w.get("w_ers", 0.30)))
+            # Task 4.2: trust_frozen_config.json is authoritative when present.
+            self.w_pcs = float(frozen_w.get("w_pcs", w_cfg.get("w_pcs_3term", 0.30)))
+            self.w_uqs = float(frozen_w.get("w_uqs", w_cfg.get("w_uqs_3term", 0.40)))
+            self.w_ers = float(frozen_w.get("w_ers", w_cfg.get("w_ers_3term", 0.30)))
             
         ati_cfg = t_cfg.get("ati_bands", {})
-        self.action_threshold = float(ati_cfg.get("action_threshold", frozen_ati.get("action_threshold", 0.85)))
+        # Task 4.2: frozen config authoritative for action threshold.
+        self.action_threshold = float(frozen_ati.get("action_threshold", ati_cfg.get("action_threshold", 0.85)))
         self.review_threshold = float(ati_cfg.get("review_threshold", frozen_ati.get("review_threshold", 0.50)))
         self.monitor_threshold = float(ati_cfg.get("monitor_threshold", frozen_ati.get("monitor_threshold", 0.00)))
         

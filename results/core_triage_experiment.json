@@ -1,5 +1,5 @@
 {
-  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c",
+  "config_sha256": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28",
   "headline_policies": [
     {
       "Policy": "Policy 1: Raw Detector Threshold",
@@ -150,20 +150,20 @@
     },
     {
       "Policy": "Policy 4: Trust-Gated Triage (Full ATI)",
-      "attacks_preserved": "7/7",
-      "attacks_preserved_count": 7,
+      "attacks_preserved": "5/7",
+      "attacks_preserved_count": 5,
       "attacks_action": 3,
-      "attacks_review_only": 4,
-      "attacks_lost": 0,
-      "mean_delay_hours": 10.14,
-      "median_delay_hours": 7.0,
+      "attacks_review_only": 2,
+      "attacks_lost": 2,
+      "mean_delay_hours": 19.43,
+      "median_delay_hours": 23.0,
       "unnecessary_responses": 0,
       "action_fa_hours": 0,
       "action_fa_rate_week": 0.0,
-      "review_fa_events": 2,
-      "review_fa_hours": 4,
-      "review_fa_rate_week": 0.16,
-      "review_workload_hours_week": 0.32,
+      "review_fa_events": 0,
+      "review_fa_hours": 0,
+      "review_fa_rate_week": 0.0,
+      "review_workload_hours_week": 0.0,
       "reduction_vs_raw": 100.0,
       "reduction_vs_persist": 100.0,
       "bootstrap_ci": {
@@ -172,7 +172,7 @@
           0.0
         ],
         "attacks_preserved_pct_95ci": [
-          100.0,
+          42.9,
           100.0
         ],
         "attacks_action_pct_95ci": [
@@ -180,39 +180,39 @@
           85.7
         ],
         "attacks_review_pct_95ci": [
-          14.3,
-          85.7
+          0.0,
+          57.1
         ],
         "attacks_lost_pct_95ci": [
           0.0,
-          0.0
+          57.1
         ],
         "mean_delay_hours_95ci": [
-          3.57,
-          18.57
+          10.43,
+          28.0
         ],
         "review_fa_events_95ci": [
           0.0,
-          5.0
+          0.0
         ]
       }
     },
     {
       "Policy": "Policy 5: Trust + Risk Gate (ATI x TDCRI)",
-      "attacks_preserved": "7/7",
-      "attacks_preserved_count": 7,
-      "attacks_action": 2,
-      "attacks_review_only": 5,
-      "attacks_lost": 0,
-      "mean_delay_hours": 6.86,
-      "median_delay_hours": 7.0,
+      "attacks_preserved": "5/7",
+      "attacks_preserved_count": 5,
+      "attacks_action": 1,
+      "attacks_review_only": 4,
+      "attacks_lost": 2,
+      "mean_delay_hours": 15.86,
+      "median_delay_hours": 11.0,
       "unnecessary_responses": 0,
       "action_fa_hours": 0,
       "action_fa_rate_week": 0.0,
-      "review_fa_events": 2,
-      "review_fa_hours": 4,
-      "review_fa_rate_week": 0.16,
-      "review_workload_hours_week": 0.32,
+      "review_fa_events": 0,
+      "review_fa_hours": 0,
+      "review_fa_rate_week": 0.0,
+      "review_workload_hours_week": 0.0,
       "reduction_vs_raw": 100.0,
       "reduction_vs_persist": 100.0,
       "bootstrap_ci": {
@@ -221,28 +221,28 @@
           0.0
         ],
         "attacks_preserved_pct_95ci": [
-          100.0,
+          42.9,
           100.0
         ],
         "attacks_action_pct_95ci": [
           0.0,
-          57.1
+          42.9
         ],
         "attacks_review_pct_95ci": [
-          42.9,
-          100.0
+          14.3,
+          85.7
         ],
         "attacks_lost_pct_95ci": [
           0.0,
-          0.0
+          57.1
         ],
         "mean_delay_hours_95ci": [
-          3.14,
-          10.57
+          8.0,
+          24.15
         ],
         "review_fa_events_95ci": [
           0.0,
-          5.0
+          0.0
         ]
       }
     }
@@ -251,75 +251,75 @@
     {
       "Action Threshold (TS)": 0.65,
       "Attacks in Action Tier": 3,
-      "Attacks in Review Queue": 4,
-      "Attacks Lost": 0,
+      "Attacks in Review Queue": 2,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 9.0
+      "Review FA Events": 0,
+      "Mean Delay (h)": 19.14
     },
     {
       "Action Threshold (TS)": 0.7,
       "Attacks in Action Tier": 3,
-      "Attacks in Review Queue": 4,
-      "Attacks Lost": 0,
+      "Attacks in Review Queue": 2,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 10.14
+      "Review FA Events": 0,
+      "Mean Delay (h)": 19.43
     },
     {
       "Action Threshold (TS)": 0.75,
       "Attacks in Action Tier": 3,
-      "Attacks in Review Queue": 4,
-      "Attacks Lost": 0,
+      "Attacks in Review Queue": 2,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 10.14
+      "Review FA Events": 0,
+      "Mean Delay (h)": 24.57
     },
     {
       "Action Threshold (TS)": 0.8,
-      "Attacks in Action Tier": 3,
+      "Attacks in Action Tier": 1,
       "Attacks in Review Queue": 4,
-      "Attacks Lost": 0,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 15.57
+      "Review FA Events": 0,
+      "Mean Delay (h)": 14.71
     },
     {
       "Action Threshold (TS)": 0.85,
-      "Attacks in Action Tier": 1,
-      "Attacks in Review Queue": 6,
-      "Attacks Lost": 0,
+      "Attacks in Action Tier": 0,
+      "Attacks in Review Queue": 5,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 5.71
+      "Review FA Events": 0,
+      "Mean Delay (h)": 14.43
     },
     {
       "Action Threshold (TS)": 0.9,
       "Attacks in Action Tier": 0,
-      "Attacks in Review Queue": 7,
-      "Attacks Lost": 0,
+      "Attacks in Review Queue": 5,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA Events)": 0,
-      "Review FA Events": 2,
-      "Mean Delay (h)": 5.43
+      "Review FA Events": 0,
+      "Mean Delay (h)": 14.43
     }
   ],
   "component_ablation": [
     {
       "Configuration": "Full Trust Score (3-term: 0.40 PCS + 0.50(1-UQS) + 0.10 ERS)",
-      "Attacks Preserved": "7/7",
+      "Attacks Preserved": "5/7",
       "Attacks in Action Tier": 3,
-      "Attacks in Review Queue": 4,
-      "Attacks Lost": 0,
+      "Attacks in Review Queue": 2,
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
-      "Review Queue FA Events": 2,
-      "Mean Delay (h)": 10.14
+      "Review Queue FA Events": 0,
+      "Mean Delay (h)": 19.43
     },
     {
       "Configuration": "Ablate PCS (w_uqs=0.83, w_ers=0.17)",
@@ -356,14 +356,14 @@
     },
     {
       "Configuration": "Ablate Risk Gate (Policy 4 Trust-Only vs Policy 5 Risk-Gated)",
-      "Attacks Preserved": "7/7",
-      "Attacks in Action Tier": "3 (P4) vs 2 (P5)",
-      "Attacks in Review Queue": "4 (P4) vs 5 (P5)",
-      "Attacks Lost": 0,
+      "Attacks Preserved": "5/7",
+      "Attacks in Action Tier": "3 (P4) vs 1 (P5)",
+      "Attacks in Review Queue": "2 (P4) vs 4 (P5)",
+      "Attacks Lost": 2,
       "Action FA Hours": 0,
       "Unnecessary Responses (Action FA)": 0,
       "Review Queue FA Events": 0,
-      "Mean Delay (h)": "10.14h (P4) vs 6.86h (P5)"
+      "Mean Delay (h)": "19.43h (P4) vs 15.86h (P5)"
     }
   ],
   "definitions": {

@@ -51,7 +51,7 @@ def test_manuscript_metric_verbatim_alignment():
         triage = json.load(f)
     p4 = next(p for p in triage["headline_policies"] if "Policy 4" in p["Policy"])
     assert p4["unnecessary_responses"] == 0
-    assert p4["attacks_preserved"] == "7/7"
+    assert p4["attacks_preserved"] == "5/7"
 
 
 def test_frozen_config_detector_alignment():

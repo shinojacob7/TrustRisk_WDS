@@ -9,7 +9,7 @@
   "historical_report_correction": {
     "date": "2026-12-04",
     "commit": "7252df8229ce9ada8994794929c3b59c5fedd2e0",
-    "config_sha256_recorded_in_report": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c"
+    "config_sha256_recorded_in_report": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28"
   },
   "current_report_status": {
     "file": "results/v3/test_report.json",

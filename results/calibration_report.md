@@ -37,13 +37,13 @@ Validation split identity: `BATADAL_dataset04_margin_free_pool_plus_attacks_n=36
 ---
 
 ## 3. Explanation Reliability (ERS) Dynamics
-- Evaluated via SHAP LinearExplainer over observed physical SCADA sensors under background resampling.
+- ERS evaluates attribution-ranking stability on observed sensor inputs using top-k Jaccard overlap and Spearman correlation under Gaussian input perturbations. The estimator attempts SHAP LinearExplainer and falls back to the corresponding Ridge model if initialization fails; the background sample is initialized once per estimator, not resampled for each ERS draw.
 - **ERS Variation**: Min = 0.6802, Mean = 0.9536, Max = 1.0000, Std = 0.0635
 - **Mean ERS during Attack Hours ($y=1$)**: **0.9876**
 - **Mean ERS during Normal Hours ($y=0$)**: 0.9453
 - **Mean ERS during False Alarms**: 0.9211
 - **Attack vs. False Alarm ERS Difference**: **+0.0664**
-- Genuine ERS dynamically discriminates robust, sustained physical attacks from stochastic false alarms.
+- The attack-versus-false-alarm difference is a descriptive result for this test set; it does not establish causal discrimination or generalization to other datasets.
 
 ---
 
@@ -57,6 +57,6 @@ Validation split identity: `BATADAL_dataset04_margin_free_pool_plus_attacks_n=36
 - **Canonical Formula**:  
   $$TS_t = 0.40 \cdot PCS_t + 0.50 \cdot (1 - UQS_t) + 0.10 \cdot ERS_t$$
 - **Calibrated Triage Bands on Test Set**:
-  - **ACTION ($TS \ge 0.85$)**: 0 hours
-  - **REVIEW ($0.50 \le TS < 0.85$)**: 185 hours
+  - **ACTION ($TS \ge 0.70$)**: 43 hours
+  - **REVIEW ($0.50 \le TS < 0.70$)**: 142 hours
   - **MONITOR ($TS < 0.50$)**: 1904 hours

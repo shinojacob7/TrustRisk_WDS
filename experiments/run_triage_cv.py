@@ -15,6 +15,7 @@ If no setting satisfies (1), allow at most 1 attack in review and report it.
 import sys
 import json
 import argparse
+import shutil
 from pathlib import Path
 from datetime import datetime
 import numpy as np
@@ -335,11 +336,11 @@ $$\\text{{Attacks in Action}} = 5/5 \\implies \\min(\\text{{Action FA Hours}}) \
             "mean_delay_hours": float(chosen["mean_delay_hours"]),
         }
     }
-    with open(ROOT / "trust_frozen_config.json", "w", encoding="utf-8") as f:
+    candidate_path = ROOT / "trust_frozen_config.candidate.json"
+    with open(candidate_path, "w", encoding="utf-8") as f:
         json.dump(frozen_cfg, f, indent=2)
 
-    # Task 3.7: Script-Generated Tables and Manifest
-    write_table("triage_cv", df_grid)
+    # Task 4.7: build_supplementary_tables.py is the single writer for triage_cv table
     write_manifest(
         "triage_cv",
         config_paths=["experiments/v3_residual/config_v3.json"],
@@ -347,9 +348,18 @@ $$\\text{{Attacks in Action}} = 5/5 \\implies \\min(\\text{{Action FA Hours}}) \
         command="python experiments/run_triage_cv.py"
     )
 
-    print(f"\n>> Results saved to:\n   - results/v3/triage_cv_report.json\n   - results/tables/triage_cv.csv\n   - results/manifests/triage_cv.json\n   - trust_frozen_config.json")
+    print(f"\n>> Results saved to:\n   - results/v3/triage_cv_report.json\n   - results/manifests/triage_cv.json\n   - trust_frozen_config.candidate.json (freeze with --freeze)")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--freeze", action="store_true",
+                        help="After CV, copy trust_frozen_config.candidate.json to trust_frozen_config.json")
     args = parser.parse_args()
     run_triage_cv()
+    if args.freeze:
+        import shutil
+        cand = ROOT / "trust_frozen_config.candidate.json"
+        if not cand.exists():
+            raise SystemExit("Candidate config missing; CV did not produce it.")
+        shutil.copyfile(cand, ROOT / "trust_frozen_config.json")
+        print("Froze trust_frozen_config.json from candidate.")
