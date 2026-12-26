@@ -1,0 +1,373 @@
+{
+  "config_sha256": "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c",
+  "headline_policies": [
+    {
+      "Policy": "Policy 1: Raw Detector Threshold",
+      "attacks_preserved": "7/7",
+      "attacks_preserved_count": 7,
+      "attacks_action": 7,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "mean_delay_hours": 1.57,
+      "median_delay_hours": 0.0,
+      "unnecessary_responses": 4,
+      "action_fa_hours": 6,
+      "action_fa_rate_week": 0.32,
+      "review_fa_events": 0,
+      "review_fa_hours": 0,
+      "review_fa_rate_week": 0.0,
+      "review_workload_hours_week": 0.0,
+      "reduction_vs_raw": 0.0,
+      "reduction_vs_persist": -33.3,
+      "bootstrap_ci": {
+        "unnecessary_responses_95ci": [
+          1.0,
+          8.0
+        ],
+        "attacks_preserved_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_action_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_review_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_lost_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "mean_delay_hours_95ci": [
+          0.0,
+          3.71
+        ],
+        "review_fa_events_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "Policy": "Policy 2: Temporal Persistence Smoothing",
+      "attacks_preserved": "7/7",
+      "attacks_preserved_count": 7,
+      "attacks_action": 7,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "mean_delay_hours": 4.86,
+      "median_delay_hours": 2.0,
+      "unnecessary_responses": 3,
+      "action_fa_hours": 10,
+      "action_fa_rate_week": 0.24,
+      "review_fa_events": 0,
+      "review_fa_hours": 0,
+      "review_fa_rate_week": 0.0,
+      "review_workload_hours_week": 0.0,
+      "reduction_vs_raw": 25.0,
+      "reduction_vs_persist": 0.0,
+      "bootstrap_ci": {
+        "unnecessary_responses_95ci": [
+          1.0,
+          6.0
+        ],
+        "attacks_preserved_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_action_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_review_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_lost_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "mean_delay_hours_95ci": [
+          1.86,
+          8.0
+        ],
+        "review_fa_events_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "Policy": "Policy 3: Confidence-Only Gating (PCS)",
+      "attacks_preserved": "7/7",
+      "attacks_preserved_count": 7,
+      "attacks_action": 7,
+      "attacks_review_only": 0,
+      "attacks_lost": 0,
+      "mean_delay_hours": 6.57,
+      "median_delay_hours": 2.0,
+      "unnecessary_responses": 0,
+      "action_fa_hours": 0,
+      "action_fa_rate_week": 0.0,
+      "review_fa_events": 3,
+      "review_fa_hours": 10,
+      "review_fa_rate_week": 0.24,
+      "review_workload_hours_week": 0.8,
+      "reduction_vs_raw": 100.0,
+      "reduction_vs_persist": 100.0,
+      "bootstrap_ci": {
+        "unnecessary_responses_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_preserved_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_action_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_review_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_lost_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "mean_delay_hours_95ci": [
+          1.86,
+          12.86
+        ],
+        "review_fa_events_95ci": [
+          1.0,
+          6.0
+        ]
+      }
+    },
+    {
+      "Policy": "Policy 4: Trust-Gated Triage (Full ATI)",
+      "attacks_preserved": "7/7",
+      "attacks_preserved_count": 7,
+      "attacks_action": 3,
+      "attacks_review_only": 4,
+      "attacks_lost": 0,
+      "mean_delay_hours": 10.14,
+      "median_delay_hours": 7.0,
+      "unnecessary_responses": 0,
+      "action_fa_hours": 0,
+      "action_fa_rate_week": 0.0,
+      "review_fa_events": 2,
+      "review_fa_hours": 4,
+      "review_fa_rate_week": 0.16,
+      "review_workload_hours_week": 0.32,
+      "reduction_vs_raw": 100.0,
+      "reduction_vs_persist": 100.0,
+      "bootstrap_ci": {
+        "unnecessary_responses_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_preserved_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_action_pct_95ci": [
+          14.3,
+          85.7
+        ],
+        "attacks_review_pct_95ci": [
+          14.3,
+          85.7
+        ],
+        "attacks_lost_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "mean_delay_hours_95ci": [
+          3.57,
+          18.57
+        ],
+        "review_fa_events_95ci": [
+          0.0,
+          5.0
+        ]
+      }
+    },
+    {
+      "Policy": "Policy 5: Trust + Risk Gate (ATI x TDCRI)",
+      "attacks_preserved": "7/7",
+      "attacks_preserved_count": 7,
+      "attacks_action": 2,
+      "attacks_review_only": 5,
+      "attacks_lost": 0,
+      "mean_delay_hours": 6.86,
+      "median_delay_hours": 7.0,
+      "unnecessary_responses": 0,
+      "action_fa_hours": 0,
+      "action_fa_rate_week": 0.0,
+      "review_fa_events": 2,
+      "review_fa_hours": 4,
+      "review_fa_rate_week": 0.16,
+      "review_workload_hours_week": 0.32,
+      "reduction_vs_raw": 100.0,
+      "reduction_vs_persist": 100.0,
+      "bootstrap_ci": {
+        "unnecessary_responses_95ci": [
+          0.0,
+          0.0
+        ],
+        "attacks_preserved_pct_95ci": [
+          100.0,
+          100.0
+        ],
+        "attacks_action_pct_95ci": [
+          0.0,
+          57.1
+        ],
+        "attacks_review_pct_95ci": [
+          42.9,
+          100.0
+        ],
+        "attacks_lost_pct_95ci": [
+          0.0,
+          0.0
+        ],
+        "mean_delay_hours_95ci": [
+          3.14,
+          10.57
+        ],
+        "review_fa_events_95ci": [
+          0.0,
+          5.0
+        ]
+      }
+    }
+  ],
+  "tradeoff_sweep": [
+    {
+      "Action Threshold (TS)": 0.65,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 9.0
+    },
+    {
+      "Action Threshold (TS)": 0.7,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 10.14
+    },
+    {
+      "Action Threshold (TS)": 0.75,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 10.14
+    },
+    {
+      "Action Threshold (TS)": 0.8,
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 15.57
+    },
+    {
+      "Action Threshold (TS)": 0.85,
+      "Attacks in Action Tier": 1,
+      "Attacks in Review Queue": 6,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 5.71
+    },
+    {
+      "Action Threshold (TS)": 0.9,
+      "Attacks in Action Tier": 0,
+      "Attacks in Review Queue": 7,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA Events)": 0,
+      "Review FA Events": 2,
+      "Mean Delay (h)": 5.43
+    }
+  ],
+  "component_ablation": [
+    {
+      "Configuration": "Full Trust Score (3-term: 0.40 PCS + 0.50(1-UQS) + 0.10 ERS)",
+      "Attacks Preserved": "7/7",
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 4,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA)": 0,
+      "Review Queue FA Events": 2,
+      "Mean Delay (h)": 10.14
+    },
+    {
+      "Configuration": "Ablate PCS (w_uqs=0.83, w_ers=0.17)",
+      "Attacks Preserved": "5/7",
+      "Attacks in Action Tier": 5,
+      "Attacks in Review Queue": 0,
+      "Attacks Lost": 2,
+      "Action FA Hours": 1,
+      "Unnecessary Responses (Action FA)": 1,
+      "Review Queue FA Events": 2,
+      "Mean Delay (h)": 29.43
+    },
+    {
+      "Configuration": "Ablate UQS (w_pcs=0.80, w_ers=0.20)",
+      "Attacks Preserved": "7/7",
+      "Attacks in Action Tier": 7,
+      "Attacks in Review Queue": 0,
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA)": 0,
+      "Review Queue FA Events": 0,
+      "Mean Delay (h)": 6.57
+    },
+    {
+      "Configuration": "Ablate ERS (w_pcs=0.44, w_uqs=0.56)",
+      "Attacks Preserved": "3/7",
+      "Attacks in Action Tier": 3,
+      "Attacks in Review Queue": 0,
+      "Attacks Lost": 4,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA)": 0,
+      "Review Queue FA Events": 0,
+      "Mean Delay (h)": 33.86
+    },
+    {
+      "Configuration": "Ablate Risk Gate (Policy 4 Trust-Only vs Policy 5 Risk-Gated)",
+      "Attacks Preserved": "7/7",
+      "Attacks in Action Tier": "3 (P4) vs 2 (P5)",
+      "Attacks in Review Queue": "4 (P4) vs 5 (P5)",
+      "Attacks Lost": 0,
+      "Action FA Hours": 0,
+      "Unnecessary Responses (Action FA)": 0,
+      "Review Queue FA Events": 0,
+      "Mean Delay (h)": "10.14h (P4) vs 6.86h (P5)"
+    }
+  ],
+  "definitions": {
+    "unnecessary_response": "false_alarm_event_reaching_action",
+    "missed_response": "attack_event_reaching_neither_action_nor_review"
+  }
+}

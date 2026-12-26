@@ -20,7 +20,7 @@ Date| Associated commit| Purpose| Configuration / provenance
 
 3 December 2026| "a6fb596"| Downstream triage evaluation and regeneration of test result reports and tables.| Configuration SHA-256 recorded in the project: "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee". Exploratory because test labels were already visible.
 
-4 December 2026| "7252df8"| Subsequent test evaluation using "--force"; test report configuration hash was corrected.| The report hash was changed to "c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c". The original October hash must remain associated with the October evaluation.
+4 December 2026| "7252df8"| Subsequent test evaluation using "--force"; test report configuration hash was corrected.| The report hash was changed to "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28". The original October hash must remain associated with the October evaluation.
 
 
 

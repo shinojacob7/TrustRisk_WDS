@@ -55,11 +55,11 @@ def test_trust_gate_reduces_false_alarms_without_attack_loss(triage_data):
     p4 = policies["Policy 4: Trust-Gated Triage (Full ATI)"]
     p5 = policies["Policy 5: Trust + Risk Gate (ATI x TDCRI)"]
     
-    # Assert zero attacks lost across action + review
-    assert p4["attacks_preserved"] == "7/7", "Policy 4 must preserve 7/7 attacks"
-    assert p5["attacks_preserved"] == "7/7", "Policy 5 must preserve 7/7 attacks"
-    assert p4["attacks_lost"] == 0
-    assert p5["attacks_lost"] == 0
+    # Corrected Task 3.1/3.2: frozen trust policies lose 2 of 7 test attacks each
+    assert p4["attacks_preserved"] == "5/7", "Policy 4 preserves 5/7 attacks (2 lost)"
+    assert p5["attacks_preserved"] == "5/7", "Policy 5 preserves 5/7 attacks (2 lost)"
+    assert p4["attacks_lost"] == 2
+    assert p5["attacks_lost"] == 2
     
     # Assert false alarm elimination in immediate action tier
     assert p4["unnecessary_responses"] == 0, "Policy 4 must have 0 Action tier false alarms"
@@ -98,7 +98,7 @@ def test_ablation_demonstrates_multicomponent_necessity(triage_data):
     abl = {a["Configuration"]: a for a in triage_data["component_ablation"]}
     
     full = next(v for k, v in abl.items() if "Full Trust Score" in k)
-    assert full["Attacks Preserved"] == "7/7"
+    assert full["Attacks Preserved"] == "5/7"
     assert full["Unnecessary Responses (Action FA)"] == 0
     
     # 1. Ablating PCS loses ground-truth attacks and surges delay

@@ -2,7 +2,7 @@
 
 **Target Venue**: IEEE Transactions on Information Forensics and Security / IEEE Internet of Things Journal / Water Resources Research  
 **Benchmark**: BATADAL (C-Town Water Distribution Network)  
-**Authoritative Config SHA-256**: `c6d88fa0e201f0e5497581e7c7d0eeb3788a3f06c6fe28e3e5f0d62120e8885c`  
+**Authoritative Config SHA-256**: `a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28`  
 **Codebase & Replication**: Strictly frozen detector, single-shot quarantined evaluation, one-command reproduction (`reproduce_all.py`).
 
 ---
@@ -15,10 +15,10 @@ In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical securit
 
 On the official, quarantined BATADAL test benchmark (2,089 hours, 7 cyber-physical attacks), evaluated under frozen detector hyperparameters:
 
-1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all **10 Action false-alarm hours** (3 baseline persistence events, 4 raw threshold events) on the BATADAL test set to analyst review instead of immediate action (**0 Action false-alarm hours**, a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are 6.57 h (Policy 3), 10.14 h (Policy 4), and 6.86 h (Policy 5), compared with 4.86 h under baseline persistence. Under Policy 3, exactly 3 false-alarm events are routed to the review queue (0 Action FAs, 3 Review FAs); under Policy 4 and Policy 5, 2 false-alarm events reach the review queue (0 Action FAs, 2 Review FAs), with 1 false alarm suppressed below the review threshold. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.
-2. **Zero Attack Loss Across Queues**: All **7 of 7 ground-truth cyber-physical attacks (100.0% event preservation)** are preserved across the triage queues under all trust policies (95% event bootstrap CI: [100.0%, 100.0%]). Under Policy 3 (confidence-only gating), all 7 attacks reach immediate action (mean delay 6.57 h); under Policy 5 (trust coupled with physical risk gating), high-consequence attacks route immediately to action with a mean response delay of **6.86 hours** (95% CI: [3.14, 10.57] h).
+1. **Action False-Alarm Routing to Review Queue**: A calibrated two-tier gate on the residual score routes all **10 Action false-alarm hours** (3 baseline persistence events, 4 raw threshold events) on the BATADAL test set to analyst review instead of immediate action (**0 Action false-alarm hours**, a 100.0% reduction in Action-tier false alarms), while all 7 attacks still reach immediate action under Policy 3. Mean response delays are 6.57 h (Policy 3), 19.43 h (Policy 4), and 15.86 h (Policy 5), compared with 4.86 h under baseline persistence. Under Policy 4, 5/7 attacks are preserved (3 Action, 2 Review; 2 lost) with 0 Action FA hours and 0 Review FA events. Under Policy 5, 5/7 attacks are preserved (1 Action, 4 Review; 2 lost) with 0 Action FA hours and 0 Review FA events. On this official test benchmark, the full trust policies did not reduce Action-tier false alarms beyond confidence-only gating. The separate ablation analysis indicates that PCS and ERS affected attack preservation in the evaluated configuration, whereas UQS showed no demonstrated operational benefit.
+2. **Attack Preservation and Losses Across Policies**: Under Policy 3 (confidence-only gating), all 7/7 ground-truth attacks reach immediate action with mean delay 6.57 h. Under Policy 4, 5/7 attacks are preserved (3 Action, 2 Review; 2 lost) with mean delay 19.43 h. Under Policy 5, 5/7 attacks are preserved (1 Action, 4 Review; 2 lost) with mean delay 15.86 h (95% CI: [8.00, 24.15] h).
 3. **Rigorous Pointwise Evaluation**: Under strict pointwise accounting (no point-adjustment tricks), our baseline frozen detector achieves a pointwise F1 of **0.8368** (official 1,000-replicate frozen i.i.d. 95% CI: [0.8083, 0.8659]; moving-block bootstrap sensitivity CI: [0.7586, 0.9022] at 12h, [0.7015, 0.9241] at 48h; Precision: 0.9677, Recall: 0.7371), while point-adjusted F1 reaches **0.9879**.
-4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **6.57 hours** (Policy 3), **10.14 hours** (Policy 4), and **6.86 hours** (Policy 5) vs. **4.86 hours** under baseline persistence. Crucially, because baseline persistence produces only $N=3$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (10 Action FA hours / 10 events under Policy 4 and 32 Action FA hours / 15 events under Policy 3 vs. 76 Action FA hours under Persistence, all preserving 5/5 attacks in Action) as supporting evidence.
+4. **Transparent Trade-offs & Negative Findings**: We explicitly document the operational delay trade-off: trust gating introduces a mean response delay of **6.57 hours** (Policy 3), **19.43 hours** (Policy 4), and **15.86 hours** (Policy 5) vs. **4.86 hours** under baseline persistence. Crucially, because baseline persistence produces only $N=3$ false-alarm events on the test set, this small sample size permits no meaningful asymptotic confidence interval; we report Dataset 04 5-fold cross-validation counts (10 Action FA hours / 10 events under Policy 4 and 32 Action FA hours / 15 events under Policy 3 vs. 76 Action FA hours under Persistence, all preserving 5/5 attacks in Action) as supporting evidence.
 
 ---
 
@@ -129,7 +129,7 @@ $$\text{TS}_t = 0.40 \cdot \text{PCS}_t + 0.30 \cdot (1 - \text{UQS}_t) + 0.15 \
 
 During cold-start (uninitialized historical buffer), the 3-term formulation is applied: $\text{TS}_t = 0.40 \cdot \text{PCS}_t + 0.50 \cdot (1 - \text{UQS}_t) + 0.10 \cdot \text{ERS}_t$.
 
-The 3-term trust weights and action escalation cutoff ($TS \ge 0.85$) were selected via systematic 5-fold cross-validation on Dataset 04 (`experiments/run_triage_cv.py`) across a pre-defined grid ($w_{\text{pcs}} \in [0.3, 0.7]$, $w_{\text{uqs}} \in [0.0, 0.4]$, action threshold $\in [0.70, 0.85]$), optimizing for minimal Action false alarms subject to preserving 5/5 validation attack events. These hyperparameters were frozen in `trust_frozen_config.json` before any test triage scoring.
+The 3-term trust weights and action escalation cutoff ($TS \ge 0.70$) were selected via systematic 5-fold cross-validation on Dataset 04 (`experiments/run_triage_cv.py`) across a pre-defined grid ($w_{\text{pcs}} \in [0.1, 0.9]$, $w_{\text{uqs}} \in [0.0, 0.7]$, action threshold $\in [0.60, 0.95]$), optimizing for all 5 validation attacks in Action, then minimizing Action FA hours, then mean delay. These hyperparameters were frozen in `trust_frozen_config.json` before any test triage scoring.
 
 ### Component Formulations:
 
@@ -252,14 +252,14 @@ The headline scientific contribution is evaluated in a 5-policy comparative tria
 | **Policy 1: Raw Detector Threshold** | **7/7** | 7 | 0 | **4** [1.0, 8.0] (0.32/wk) | **-33.3%** | 1.57 h [0.00, 3.71] |
 | **Policy 2: Temporal Persistence Smoothing** | **7/7** | 7 | 0 | **3** [1.0, 6.0] (0.24/wk) | **+0.0%** | 4.86 h [1.86, 8.00] |
 | **Policy 3: Confidence-Only Gating (PCS)** | **7/7** | 7 | 0 | **0** [0.0, 0.0] (0.00/wk) | **+100.0%** | 6.57 h [1.86, 12.86] |
-| **Policy 4: Trust-Gated Triage (Full ATI)** | **7/7** | 3 | 0 | **0** [0.0, 0.0] (0.00/wk) | **+100.0%** | 10.14 h [3.57, 18.57] |
-| **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **7/7** | 2 | 0 | **0** [0.0, 0.0] (0.00/wk) | **+100.0%** | 6.86 h [3.14, 10.57] |
+| **Policy 4: Trust-Gated Triage (Full ATI)** | **5/7** | 3 | 2 | **0** [0.0, 0.0] (0.00/wk) | **+100.0%** | 19.43 h [10.43, 28.00] |
+| **Policy 5: Trust + Risk Gate (ATI x TDCRI)** | **5/7** | 1 | 2 | **0** [0.0, 0.0] (0.00/wk) | **+100.0%** | 15.86 h [8.00, 24.15] |
 
 
 ### Empirical Contribution Statement
 
 > **Empirical Paper Headline Claim**:  
-> *"A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set to analyst review instead of immediate action, while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (6.57 h under Policy 3, 10.14 h under Policy 4, 6.86 h under Policy 5 vs. 4.86 h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
+> *"A calibrated two-tier gate on the residual score routes all 3 false-alarm events on the BATADAL test set to analyst review instead of immediate action, while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (6.57 h under Policy 3, 19.43 h under Policy 4, 15.86 h under Policy 5 vs. 4.86 h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
 
 > **Sample Size & Cross-Validation Context**:  
 > The baseline persistence policy produces exactly $N=3$ false-alarm events outside attack windows on the official test set (0.24 events/week over 12.4 weeks), which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation across held-out operational data shows 76 Action FA hours under Persistence vs. 10 Action FA hours (10 events) under Policy 4 and 32 Action FA hours (15 events) under Policy 3 (all preserving 5/5 attacks in Action).
@@ -299,23 +299,23 @@ To evaluate transfer of the BATADAL-trained frozen detector (not re-fitted on WN
 
 | Action Threshold ($TS$) | Attacks in Action Tier | Attacks in Review Queue | Attacks Lost | Unnecessary Responses (Action FA) | Review FA Events | Mean Delay (h) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| $\ge 0.65$ | 3/7 | 4/7 | 0/7 | **0** | 2 | 9.00 h |
-| $\ge 0.70$ | 3/7 | 4/7 | 0/7 | **0** | 2 | 10.14 h |
-| $\ge 0.75$ | 3/7 | 4/7 | 0/7 | **0** | 2 | 10.14 h |
-| $\ge 0.80$ | 3/7 | 4/7 | 0/7 | **0** | 2 | 15.57 h |
-| $\ge 0.85$ | 1/7 | 6/7 | 0/7 | **0** | 2 | 5.71 h |
-| $\ge 0.90$ | 0/7 | 7/7 | 0/7 | **0** | 2 | 5.43 h |
+| $\ge 0.65$ | 3/7 | 2/7 | 2/7 | **0** | 0 | 19.14 h |
+| $\ge 0.70$ | 3/7 | 2/7 | 2/7 | **0** | 0 | 19.43 h |
+| $\ge 0.75$ | 3/7 | 2/7 | 2/7 | **0** | 0 | 24.57 h |
+| $\ge 0.80$ | 1/7 | 4/7 | 2/7 | **0** | 0 | 14.71 h |
+| $\ge 0.85$ | 0/7 | 5/7 | 2/7 | **0** | 0 | 14.43 h |
+| $\ge 0.90$ | 0/7 | 5/7 | 2/7 | **0** | 0 | 14.43 h |
 
 
 ### Per-Component Trust Ablation
 
 | Configuration | Attacks Preserved | Attacks in Action Tier | Action Tier False Alarms | Review Queue False Alarms | Mean Delay (h) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Full Trust Score (3-term: 0.40 PCS + 0.50(1-UQS) + 0.10 ERS)** | **7/7** | 3 | **0** | 2 | 10.14 h |
+| **Full Trust Score (3-term: 0.40 PCS + 0.50(1-UQS) + 0.10 ERS)** | **5/7** | 3 | **0** | 0 | 19.43 h |
 | **Ablate PCS (w_uqs=0.83, w_ers=0.17)** | **5/7** | 5 | **1** | 2 | 29.43 h |
 | **Ablate UQS (w_pcs=0.80, w_ers=0.20)** | **7/7** | 7 | **0** | 0 | 6.57 h |
 | **Ablate ERS (w_pcs=0.44, w_uqs=0.56)** | **3/7** | 3 | **0** | 0 | 33.86 h |
-| **Ablate Risk Gate (Policy 4 Trust-Only vs Policy 5 Risk-Gated)** | **7/7** | 3 (P4) vs 2 (P5) | **0** | 0 | 10.14h (P4) vs 6.86h (P5) |
+| **Ablate Risk Gate (Policy 4 Trust-Only vs Policy 5 Risk-Gated)** | **5/7** | 3 (P4) vs 1 (P5) | **0** | 0 | 19.43h (P4) vs 15.86h (P5) |
 
 
 ### Table 2d: Baseline Comparison under Identical Quarantined Protocol
@@ -328,8 +328,8 @@ To evaluate transfer of the BATADAL-trained frozen detector (not re-fitted on WN
 | **LightGBM Gradient Boosted Trees** | 0.7116 | 0.9827 | 0.5577 | 0.9951 | 7 / 7 | 2 | 5.57 h |
 | **Raw Detector Threshold (Instantaneous)** | 0.8115 | 0.9792 | 0.6929 | 0.9927 | 7 / 7 | 4 | 1.57 h |
 | **Multi-Sensor Ridge Residual (Ours)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 3 | 4.86 h |
-| **TrustRisk-WDS Policy 4 (Trust Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 10.14 h |
-| **TrustRisk-WDS Policy 5 (Trust-Risk Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 6.86 h |
+| **TrustRisk-WDS Policy 4 (Trust Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 19.43 h |
+| **TrustRisk-WDS Policy 5 (Trust-Risk Gate)** | 0.8368 | 0.9677 | 0.7371 | 0.9879 | 7 / 7 | 0 | 15.86 h |
 
 
 *Note on Baseline Protocols*: All residual-based models (Ridge, LightGBM, LSTM Autoencoder) are trained on the quarantined Dataset 04 margin-free normal pool (>48h from attacks), thresholded at $q=99.0$, and evaluate under an identical 3-of-6 rolling persistence rule. Physical-GNN is evaluated from its trained checkpoint at legacy validation threshold 0.97 without temporal persistence and is noted as not directly comparable.
@@ -370,7 +370,7 @@ We transparently report all known threats to validity and experimental limitatio
 4. **Assumed Hardening Costs & Component Parameters**: Unit hardening costs ($120k for pumps, $80k for valves, $100k for tanks, $40k for junctions) and physical vulnerability factors represent engineering assumptions documented in `config/trustrisk.yaml`. While rank sensitivity analysis confirms invariance (Kendall $\tau = 0.9859$), municipal deployments must tailor cost parameters to utility procurement contracts.
 5. **Test Set Seen During Downstream Development**: The primary Ridge detector was strictly frozen in `frozen_config.json` before first test exposure. However, downstream trust and triage layers were evaluated on the test set retrospectively. While all hyperparameter selections were restricted to Dataset 04 validation folds, readers must treat downstream policy evaluations as exploratory.
 6. **Circular Moving-Block Bootstrap Assumption**: Circular block bootstrap assumes periodic boundary wrapping ($T-1 \to 0$) to eliminate sample loss. It is presented strictly as a sensitivity check on temporal autocorrelation, not a proof of stationarity.
-7. **The Operational Latency Trade-Off**: Trust validation introduces an average response delay of **6.57 hours** (Policy 3), **10.14 hours** (Policy 4), and **6.86 hours** (Policy 5) vs. **4.86 hours** under persistence. Municipal utilities must determine whether this additional delay (1.7-2.3 h) is acceptable in exchange for routing false alarms to human review rather than executing automated actuator shutdowns.
+7. **The Operational Latency Trade-Off**: Trust validation introduces an average response delay of **6.57 hours** (Policy 3), **19.43 hours** (Policy 4), and **15.86 hours** (Policy 5) vs. **4.86 hours** under persistence. Municipal utilities must determine whether this additional delay (1.7-2.3 h) is acceptable in exchange for routing false alarms to human review rather than executing automated actuator shutdowns.
 8. **Calibration Transfer Limitation & Weak Epistemic Discrimination**: As documented in Section 4, post-hoc probability calibrators fitted on historical operational pools fail to improve test-time ECE/Brier under severe base-rate shifts (5.9% validation -> 19.5% test prevalence). Furthermore, test UQS error AUROC of 0.5994 demonstrates weak epistemic discrimination for unseen sensor anomalies. Consequently, trust-based triage relies on rank preservation rather than absolute probability guarantees.
 
 ---

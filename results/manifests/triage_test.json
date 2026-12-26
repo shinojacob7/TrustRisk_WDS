@@ -1,10 +1,10 @@
 {
   "run_name": "triage_test",
-  "commit": "f92bddf7e8243a7f2a34ad34fbb0c1e754f25fac",
-  "date": "2026-12-04T20:43:21.883823",
+  "commit": "5da22c869f4810b9c93376aedc4dfcc05d5b0bc1",
+  "date": "2026-12-26T14:09:54.885920",
   "config_checksums": {
     "trust_frozen_config.json": "d1cbcfaabdfeb673",
-    "config/trustrisk.yaml": "c6d88fa0e201f0e5"
+    "config/trustrisk.yaml": "a4a1b4e215dd479e"
   },
   "seeds": {
     "bootstrap_seed": 42

@@ -216,6 +216,8 @@ def main(argv=None):
     w_ers_val = float(frozen_cfg.get("trust_weights_3term", {}).get("w_ers", 0.30))
 
     triage_cfg = cfg.get("triage", {})
+    # Task 4.4: Policy 5 routing thresholds are carried over from October validation
+    # and were not re-selected for the updated trust weights.
     p5_cfg = triage_cfg.get("policy_5_routing", {})
     std_action_ts = float(p5_cfg.get("standard_action_ts", 0.80))
     std_action_r_phys = float(p5_cfg.get("standard_action_r_phys", 0.35))
@@ -237,7 +239,11 @@ def main(argv=None):
     uqs = df["UQS"].values
     ers = df["ERS"].values
     hrs = df["HRS"].values
-    ts_canon = df["TS"].values
+    # Task 3.1: Compute Trust Score from frozen weights; never read a precomputed TS column.
+    ts_canon = np.clip(
+        w_pcs_val * pcs + w_uqs_val * (1.0 - uqs) + w_ers_val * ers,
+        0.0, 1.0
+    )
 
     attack_events = runs(y == 1)
     normal_segments = runs(y == 0)
@@ -366,10 +372,10 @@ def main(argv=None):
         "Attacks Preserved": ev_p4["attacks_preserved"],
         "Attacks in Action Tier": f"{ev_p4['attacks_action']} (P4) vs {ev_p5['attacks_action']} (P5)",
         "Attacks in Review Queue": f"{ev_p4['attacks_review_only']} (P4) vs {ev_p5['attacks_review_only']} (P5)",
-        "Attacks Lost": 0,
-        "Action FA Hours": 0,
-        "Unnecessary Responses (Action FA)": 0,
-        "Review Queue FA Events": 0,
+        "Attacks Lost": ev_p4["attacks_lost"],
+        "Action FA Hours": ev_p4["action_fa_hours"],
+        "Unnecessary Responses (Action FA)": ev_p4["unnecessary_responses"],
+        "Review Queue FA Events": ev_p4["review_fa_events"],
         "Mean Delay (h)": f"{ev_p4['mean_delay_hours']}h (P4) vs {ev_p5['mean_delay_hours']}h (P5)"
     })
     df_ablation = pd.DataFrame(ablation_records)
