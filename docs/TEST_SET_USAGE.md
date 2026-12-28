@@ -22,6 +22,8 @@ Date| Associated commit| Purpose| Configuration / provenance
 
 4 December 2026| "7252df8"| Subsequent test evaluation using "--force"; test report configuration hash was corrected.| The report hash was changed to "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28". The original October hash must remain associated with the October evaluation.
 
+26 December 2026| "bfec56e"| Correction re-run of test-set triage computing TS from frozen weights (`0.40/0.50/0.10`, cutoff `0.70`) after fixing precomputed-TS bug; no settings changed afterwards.| Command: `python experiments/run_core_triage_experiment.py --confirm-test-use --force`; `config/trustrisk.yaml` checksum `a4a1b4e215dd479e`; `trust_frozen_config.json` checksum `d1cbcfaabdfeb673`.
+
 
 
 Important Provenance Notes
@@ -40,12 +42,12 @@ Important Provenance Notes
 
 
 
-Future Correction Run
+Correction Run Status
 
 
 
-A further correction run is planned. It must be recorded here only after execution, including its actual date, commit, configuration SHA-256, command, purpose, and whether any settings changed afterwards.
+The correction run was executed at commit `bfec56e` (recorded in `results/manifests/triage_test.json`) to fix the implementation error where `run_core_triage_experiment.py` read a precomputed `TS` column instead of computing `TS` from `trust_frozen_config.json`. No thresholds or weights were changed afterwards.
 
 
 
-Current status: Three historical test-set uses have been identified. The correction run has not yet been recorded.
+Current status: Four test-set uses are recorded (three historical uses plus the December 26 implementation-error correction run).

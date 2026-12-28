@@ -123,6 +123,6 @@
   ],
   "DIAGNOSTIC_ONLY_oracle_threshold_F1": 0.8377,
   "note": "Frozen single-shot evaluation on official BATADAL test set. Pointwise and PA metrics reported side-by-side.",
-  "config_sha256": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28",
+  "config_sha256": "c69ef2bbe33e8631b851e146636aa89f00514ebb504b9ea481ea78ec6f5032ee",
   "config_semantic_sha256": "c6ca90efc66a3bdad9a717f5016f366530c3bca975febfd1eb750950a0f76bd4"
 }
