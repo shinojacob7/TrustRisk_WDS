@@ -504,8 +504,9 @@ def run_baselines():
 
     # Add Authoritative Config Hash
     try:
-        from config.loader import get_config_hash
+        from config.loader import get_config_hash, get_config_semantic_hash
         all_baselines["config_sha256"] = get_config_hash()
+        all_baselines["config_semantic_sha256"] = get_config_semantic_hash()
     except Exception:
         pass
 

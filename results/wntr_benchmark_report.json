@@ -1,5 +1,6 @@
 {
-  "config_sha256": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28",
+  "config_sha256": "da680e35e6fb9088aaa9d62aab3e4b5bd5dc20400268e002a322717715c10405",
+  "config_semantic_sha256": "c6ca90efc66a3bdad9a717f5016f366530c3bca975febfd1eb750950a0f76bd4",
   "benchmark_name": "WNTR C-Town Synthetic Demand-Surge Stress Test",
   "experiment_type": "Synthetic stress test",
   "dataset": "WNTR-simulated C-Town network",
