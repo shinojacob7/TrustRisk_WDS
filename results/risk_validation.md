@@ -41,9 +41,20 @@ Measured exact physical consequences: **Pressure Deficit** (m$\cdot$h) and **Aff
   - Spearman rho = +0.6109 (p = 1.24e-04).
   - This represents alignment between Base Risk and ISS, which is a component of the composite risk formulation, rather than independent validation.
 
-- **Residual Association After Linear Adjustment for ISS**:
-  - Spearman rho = -0.0632 (p = 0.7224).
-  - This measures the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This is a residual-based analysis, not a formal partial Spearman correlation.
+- **Partial Spearman Correlation: Base Risk vs. Affected Nodes Controlling for ISS**:
+
+  $$\rho = 0.2840 \quad (p = 0.1092,\ n = 34)$$
+
+  This rank-based partial correlation controls for ISS by residualising the ranked Base Risk and Affected Nodes variables against ranked ISS. The association was not statistically significant at the 5% level; therefore, independent predictive validity of Base Risk is not established by this analysis.
+
+- **Empirical Sensitivity Distribution over 1,000 Draws (Kendall's $\tau$)**:
+  - **Distribution**: Mean $\tau = \mathbf{0.9859}$ (Std $= 0.0133$, 5th percentile $= 0.9572$, 95th percentile $= 1.0000$, Min $= 0.9501$, Max $= 1.0000$).
+  - **Top-5 Asset Retention Frequency**:
+    - **PU2**: 100.0%
+    - **v1**: 100.0%
+    - **T1**: 100.0%
+    - **T2**: 100.0%
+    - **T4**: 100.0%
 
 - **Interpretation**:
   - The observed raw Base Risk–Affected Nodes association should not be interpreted as independent predictive validation.

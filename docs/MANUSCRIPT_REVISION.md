@@ -2,7 +2,7 @@
 
 **Target Venue**: IEEE Transactions on Information Forensics and Security / IEEE Internet of Things Journal / Water Resources Research  
 **Benchmark**: BATADAL (C-Town Water Distribution Network)  
-**Authoritative Config SHA-256**: `a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28`  
+**Authoritative Config SHA-256**: `da680e35e6fb9088aaa9d62aab3e4b5bd5dc20400268e002a322717715c10405`  
 **Codebase & Replication**: Strictly frozen detector, single-shot quarantined evaluation, one-command reproduction (`reproduce_all.py`).
 
 ---
@@ -11,7 +11,7 @@
 
 Industrial Control Systems (ICS) and municipal Water Distribution Systems (WDS) face sophisticated cyber-physical attacks designed to manipulate hydraulic actuators, deplete storage tanks, and contaminate supply lines. While state-of-the-art anomaly detectors achieve high detection recall, their real-world operational adoption is severely bottlenecked by **alert fatigue**: even a modest false-alarm rate translates into frequent, disruptive actuator shutdowns and unnecessary emergency field dispatches. Furthermore, conventional alert systems treat every anomaly uniformly, ignoring the underlying physical consequence and hydraulic criticality of affected assets.
 
-In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector (pointwise F1 = 0.2282 vs. 0.8368). Accordingly, the primary scientific contribution of TrustRisk-WDS is the trust-gated alert triage layer and the hydraulic consequence analysis. The triage engine evaluates anomaly alerts through calibrated prediction confidence (PCS), ensemble epistemic uncertainty (UQS), and explanation reliability (ERS), with the evaluated experiment paths using z-score-based sensor-ranking stability for ERS. The hydraulic layer uses extended-period WNTR/EPANET simulations to estimate physical consequences. Across 34 converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes (Spearman ρ = +0.6805, p = 9.49e-06). Base Risk was also associated with affected nodes (ρ = +0.5805, p = 3.20e-04), but this is not independent validation because ISS contributes to Base Risk and both quantities arise from the same hydraulic simulations. After linear adjustment for ISS, the residual association was not statistically significant (ρ = -0.0632, p = 0.7224). These results support ISS as the demonstrated consequence-related signal in the evaluated simulations, but do not establish independent predictive validity for the composite risk score.
+In this work, we present **TrustRisk-WDS**, an end-to-end cyber-physical security framework centered on **Trust-Gated Alert Triage** and **Physics-Grounded Hydraulic Consequence and Risk Prioritization**. While the initial project design investigated physical Graph Neural Networks (GNN-GRU), empirical benchmarking revealed that the GNN was significantly outperformed by a simpler multi-sensor Ridge residual detector (pointwise F1 = 0.2282 vs. 0.8368). Accordingly, the primary scientific contribution of TrustRisk-WDS is the trust-gated alert triage layer and the hydraulic consequence analysis. The triage engine evaluates anomaly alerts through calibrated prediction confidence (PCS), ensemble epistemic uncertainty (UQS), and explanation reliability (ERS), with the evaluated experiment paths using z-score-based sensor-ranking stability for ERS. The hydraulic layer uses extended-period WNTR/EPANET simulations to estimate physical consequences. Across 34 converged assets, hydraulic impact severity (ISS) was significantly associated with affected customer nodes (Spearman ρ = +0.6805, p = 9.49e-06). Base Risk was also associated with affected nodes (ρ = +0.5805, p = 3.20e-04), but this is not independent validation because ISS contributes to Base Risk and both quantities arise from the same hydraulic simulations. Controlling for ISS, the partial Spearman association was not statistically significant (ρ = +0.2840, p = 0.1092). These results support ISS as the demonstrated consequence-related signal in the evaluated simulations, but do not establish independent predictive validity for the composite risk score.
 
 On the official, quarantined BATADAL test benchmark (2,089 hours, 7 cyber-physical attacks), evaluated under frozen detector hyperparameters:
 
@@ -204,9 +204,9 @@ where:
 - **Raw Base Risk vs. Affected Nodes Association**:
   $$\rho_{\text{Spearman}} = +0.5805 \quad (p = 3.20e-04)$$
   A statistically significant raw association was observed. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.
-- **Residual Association After Linear Adjustment for ISS**:
-  $$\rho_{\text{Spearman}} = -0.0632 \quad (p = 0.7224)$$
-  This is the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This residual-based analysis is not a formal partial Spearman correlation.
+- **Partial Spearman Correlation (Base Risk vs. Affected Nodes Controlling for ISS)**:
+  $$\rho_{\text{partial}} = +0.2840 \quad (p = 0.1092)$$
+  Controlling for ISS across 34 converged assets, the partial association was not statistically significant at the 5% level; composite Base Risk adds no significant consequence information beyond ISS.
 - **Base Risk vs. ISS (Composite Alignment)**:
   $$\rho_{\text{Spearman}} = +0.6109 \quad (p = 1.24e-04)$$
   This measures alignment between Base Risk and ISS, which contributes to the composite risk formulation; it is not independent validation.
@@ -289,7 +289,7 @@ To evaluate transfer of the BATADAL-trained frozen detector (not re-fitted on WN
 | **Policy 4: Trust-Gated Triage (Frozen ATI)** | **2/4** | 0 | **0** | 0 | 0 | **+100.0%** | N/A |
 
 
-*Stress-Test Findings*: Across 336 continuous operating hours (96 synthetic demand-surge hours and 240 normal-background hours), baseline persistence (Policy 2) produces 37 Action FA hours across 4 events. Policy 3 reduces Action FA events to 3 (25.0% reduction) and Action FA hours to 14, while preserving all 4 scenarios (3 Action, 1 Review; mean delay 1.67 hours). Policy 4 eliminates Action-tier false alarms (0 Action FA hours and 0 events), routing all 4 scenarios to Review. Its Action-tier mean delay is not applicable because no scenario reaches Action. These results represent a controlled synthetic hydraulic stress test, not independent real-world validation.
+*Stress-Test Findings*: Across 336 continuous operating hours (96 synthetic demand-surge hours and 240 normal-background hours), baseline persistence (Policy 2) produces 37 Action FA hours across 4 events. Policy 3 reduces Action FA events to 3 (25.0% reduction) and Action FA hours to 14, while preserving all 4 scenarios (3 Action, 1 Review; mean delay 1.67 hours). Policy 4 eliminates Action-tier false alarms (0 Action FA hours and 0 events), preserving 2 of 4 scenarios in Review while 2 scenarios are lost below the review threshold. Its Action-tier mean delay is not applicable because no scenario reaches Action. These results represent a controlled synthetic hydraulic stress test, not independent real-world validation.
 
 ---
 

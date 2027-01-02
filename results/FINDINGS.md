@@ -31,7 +31,7 @@ The official BATADAL test evaluation contains 2,089 hours and seven ground-truth
 - Full trust gating (Policy 4): 0 Action false-alarm hours; 3/7 attacks in Action and 2/7 in Review (2 attacks lost); mean delay 19.43 hours.
 - Trust plus risk gating (Policy 5): 0 Action false-alarm hours; 1/7 attacks in Action and 4/7 in Review (2 attacks lost); mean delay 15.86 hours.
 
-Policy 3 preserves all seven attacks in Action; the frozen trust policies (Policies 4 and 5) each lose two of the seven test attacks. Policy 3 reduces Action false-alarm hours from 10 to zero while retaining all seven attacks in Action. Policies 4 and 5 also produce zero Action false-alarm hours, but lose two attacks each relative to confidence-only gating. Therefore, the full trust policies do not demonstrate an additional Action false-alarm-hour reduction over confidence-only gating on this test set.
+Policy 3 preserves all seven attacks in Action; the frozen trust policy (Policy 4) preserves 5 of 7 attacks (3 in Action, 2 in Review, 2 lost), and Policy 5 preserves 5 of 7 attacks (1 in Action, 4 in Review, 2 lost). Policy 3 reduces Action false-alarm hours from 10 to zero while retaining all seven attacks in Action. Policies 4 and 5 also produce zero Action false-alarm hours, but lose two attacks each relative to confidence-only gating (with 5 validation events, a 3-weight-plus-cutoff search overfits). Therefore, the full trust policies do not demonstrate an additional Action false-alarm-hour reduction over confidence-only gating on this test set.
 
 The official test set contains a small number of false-alarm events. Conclusions should remain specific to this benchmark and its operational definitions.
 
@@ -83,7 +83,7 @@ The principal associations are:
 
 - ISS versus affected customer nodes: Spearman rho = 0.6805, p = 9.49e-6.
 - Raw Base Risk versus affected nodes: rho = 0.5805, p = 3.20e-4.
-- Base Risk residuals after linear adjustment for ISS versus affected nodes: rho = -0.0632, p = 0.7224.
+- Partial Spearman correlation of Base Risk with affected nodes controlling for ISS: **rho = 0.2841, p = 0.1092** (n = 34; not statistically significant).
 - Structural Criticality versus ISS: rho = 0.0932, p = 0.6001.
 - MDCI versus ISS: rho = 0.1300, p = 0.4638.
 - Base Risk versus ISS: rho = 0.6109, p = 1.24e-4.
@@ -91,7 +91,7 @@ The principal associations are:
 
 The raw Base Risk association with affected nodes is not independent validation because ISS contributes to Base Risk and both measures arise from the same hydraulic outage simulations. The Base Risk-versus-ISS association also compares the composite score with one of its own components.
 
-The residual result is a Spearman association between Base Risk residuals after linear regression on ISS and affected nodes. It is not a formal partial Spearman correlation. It does not show a statistically significant residual association.
+The partial Spearman correlation controlling for ISS (rho = 0.2841, p = 0.1092) shows that the composite Base Risk adds no statistically significant consequence information beyond simulated hydraulic impact (ISS) alone. (Residualising Base Risk linearly on ISS alone similarly yields no significant association.)
 
 The sensitivity analysis indicates stable rankings under the evaluated perturbations. Ranking stability does not establish independent predictive validity or real-world protection effectiveness. Independent validation using another hydraulic scenario, dataset, or external customer-impact observations remains necessary.
 
@@ -99,7 +99,7 @@ The sensitivity analysis indicates stable rankings under the evaluated perturbat
 
 ## 5. Synthetic WNTR C-Town Stress-Test Evaluation
 
-The 14-day WNTR simulation of C-Town (`CTOWN.INP`) contains 336 hours: 240 hours of normal operational background and 96 hours across four author-generated demand-surge scenarios (`J280`, `J422`, `J300`, `J269`), evaluated with the BATADAL-trained frozen detector (not re-fitted on WNTR telemetry).
+The 14-day WNTR simulation of C-Town (`CTOWN.INP`) contains 336 hours: 240 hours of normal operational background and 96 hours across four author-generated demand-surge scenarios (`J280`, `J422`, `J300`, `J269`), evaluated with the BATADAL-trained frozen detector and the project's trust engine (`trust_frozen_config.json`, not re-fitted on WNTR telemetry).
 
 The report records:
 
@@ -113,7 +113,14 @@ Policy 3 reduces Action FA hours from 37 under persistence to 14; Policy 4 achie
 
 **Evidence:** `results/wntr_benchmark_report.md`; `results/tables/table6_wntr_benchmark.md`; `results/manifests/wntr_stress.json`.
 
-## 6. Interpretation and Limitations
+## 6. Overall Summary & Limitations
+
+- **Detector**: Unchanged; pointwise F1 = 0.8368, all 7 test attacks detected.
+- **Cross-validation**: With all 5 attacks reaching Action, the full trust score cuts Action FA hours from 27 (PCS only) to 10; adding ACS gives 8. UQS adds nothing beyond PCS (partial rho = 0.0478, p = 0.456); ACS adds the most (partial rho = 0.3997, p < 0.001). *(Note: Policy 3 CV grid stopped at 0.90, at the grid edge; Policy 5 fast-path thresholds 0.80/0.35 and 0.75/0.55 were carried over from the prior scale.)*
+- **Test set**: Confidence gating (Policy 3) is best: 0 Action FA hours with all 7 attacks in Action. The CV-selected trust policy (Policy 4) also reaches 0 Action FA hours but preserves only 5 of 7 attacks (3 in Action, 2 in Review, 2 lost). With only 5 validation events, a 3-weight-plus-cutoff search overfits.
+- **Risk**: Simulated hydraulic impact (ISS, rho = 0.6805 with affected nodes) carries the consequence signal; composite Base Risk adds no significant information beyond ISS (partial rho = 0.2841, p = 0.1092).
+
+## 7. Interpretation and Limitations
 
 - Detector-level attack detection and triage-level routing are different outcomes. An attack can be preserved in the Review tier without reaching immediate Action.
 - Action false-alarm hours and Action false-alarm event counts are different measures and must not be interchanged.

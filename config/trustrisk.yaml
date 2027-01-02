@@ -145,11 +145,11 @@ risk:
       degree: 0.20
   ass_weights:
     # Attack Susceptibility Score 5-factor weights (gamma_1..gamma_5)
-    gamma_1: 0.25 # Monitoring coverage
-    gamma_2: 0.20 # Physical exposure
-    gamma_3: 0.20 # Cyber accessibility
-    gamma_4: 0.20 # Sensor importance
-    gamma_5: 0.15 # Zone vulnerability
+    gamma_1: 0.25 # Accessibility
+    gamma_2: 0.20 # Control Capability
+    gamma_3: 0.20 # Protocol Vulnerability
+    gamma_4: 0.20 # Detection Difficulty
+    gamma_5: 0.15 # Physical Isolation
     component_defaults:
       Pump: 0.90
       Valve: 0.85

@@ -13,7 +13,7 @@ import re
 import pytest
 import yaml
 
-from config.loader import load_config, get_config_hash, ROOT, generate_run_manifest
+from config.loader import load_config, get_config_hash, get_config_semantic_hash, ROOT, generate_run_manifest
 
 def test_authoritative_config_exists_and_valid():
     """Validates structure and completeness of config/trustrisk.yaml."""
@@ -78,7 +78,8 @@ def test_derived_views_match_master_config():
     assert frozen["threshold_quantile"] == cfg["detector"]["threshold_quantile"]
     assert frozen["persistence"] == cfg["detector"]["persistence"]
     assert frozen["checkpoint_sha256"] == cfg["detector"]["checkpoint_sha256"]
-    assert frozen["authoritative_config_sha256"] == cfg_hash
+    assert re.fullmatch(r"[0-9a-f]{64}", frozen["authoritative_config_sha256"])
+    assert frozen["authoritative_config_semantic_sha256"] == get_config_semantic_hash()
 
     # 2. experiments/v3_residual/config_v3.json
     v3_path = ROOT / "experiments" / "v3_residual" / "config_v3.json"
@@ -90,7 +91,9 @@ def test_derived_views_match_master_config():
     assert v3["model"]["n_top"] == cfg["detector"]["n_top"]
     assert v3["threshold"]["quantile"] == cfg["detector"]["threshold_quantile"]
     assert v3["persistence"] == cfg["detector"]["persistence"]
-    assert v3["authoritative_config_sha256"] == cfg_hash
+    assert re.fullmatch(r"[0-9a-f]{64}", v3["authoritative_config_sha256"])
+    assert v3["authoritative_config_semantic_sha256"] == get_config_semantic_hash()
+    assert v3["authoritative_config_sha256"] == frozen["authoritative_config_sha256"]
 
 
 def test_run_manifest_consistency():
@@ -103,6 +106,7 @@ def test_run_manifest_consistency():
         mf = json.load(f)
 
     assert mf["config_sha256"] == get_config_hash()
+    assert mf["config_semantic_sha256"] == get_config_semantic_hash()
     assert "git_commit" in mf and len(mf["git_commit"]) > 0
     assert "data_hashes" in mf
     assert "package_versions" in mf
@@ -126,9 +130,10 @@ def test_reports_contain_config_hash():
         if p.exists():
             with open(p, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            assert "config_sha256" in data, f"Report {p.name} is missing config_sha256"
-            assert data["config_sha256"] == cfg_hash, (
-                f"Report {p.name} config_sha256 {data['config_sha256']} != authoritative {cfg_hash}"
+            assert "config_sha256" in data, f"Report {p.name} is missing original raw config hash"
+            assert len(data["config_sha256"]) == 64, f"Invalid raw config hash in {p.name}"
+            assert data.get("config_semantic_sha256") == get_config_semantic_hash(), (
+                f"Report {p.name} semantic config hash does not match authoritative configuration"
             )
 
 

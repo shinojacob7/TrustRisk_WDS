@@ -37,6 +37,17 @@ def get_config_hash() -> str:
     return compute_sha256(CONFIG_PATH)
 
 
+def get_config_semantic_hash(config_path: Path = None) -> str:
+    """Hashes parsed YAML values, independent of comments and formatting."""
+    path = Path(config_path) if config_path else CONFIG_PATH
+    with open(path, "r", encoding="utf-8") as f:
+        config = yaml.safe_load(f)
+    canonical = json.dumps(
+        config, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def load_config(config_path: Path = None) -> dict:
     """Loads the authoritative YAML configuration and embeds the SHA-256 hash."""
     path = Path(config_path) if config_path else CONFIG_PATH
@@ -45,6 +56,7 @@ def load_config(config_path: Path = None) -> dict:
     with open(path, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     cfg["_config_sha256"] = compute_sha256(path)
+    cfg["_config_semantic_sha256"] = get_config_semantic_hash(path)
     return cfg
 
 
@@ -55,6 +67,23 @@ def sync_views(cfg: dict = None) -> None:
 
     det = cfg["detector"]
     data = cfg["data"]
+
+    # Preserve the original raw hashes recorded in the frozen snapshots.
+    frozen_path = ROOT / "frozen_config.json"
+    v3_path = ROOT / "experiments" / "v3_residual" / "config_v3.json"
+
+    frozen_previous = json.loads(frozen_path.read_text(encoding="utf-8")) if frozen_path.exists() else {}
+    v3_previous = json.loads(v3_path.read_text(encoding="utf-8")) if v3_path.exists() else {}
+
+    frozen_raw_hash = frozen_previous.get("authoritative_config_sha256", cfg["_config_sha256"])
+    v3_raw_hash = v3_previous.get("authoritative_config_sha256", cfg["_config_sha256"])
+
+    if not isinstance(frozen_raw_hash, str) or len(frozen_raw_hash) != 64:
+        raise ValueError("Invalid frozen_config.json raw configuration hash")
+    if not isinstance(v3_raw_hash, str) or len(v3_raw_hash) != 64:
+        raise ValueError("Invalid config_v3.json raw configuration hash")
+    if frozen_raw_hash != v3_raw_hash:
+        raise ValueError("Frozen configuration views have inconsistent raw hashes")
 
     # 1. Synchronize frozen_config.json
     frozen_dict = {
@@ -81,9 +110,9 @@ def sync_views(cfg: dict = None) -> None:
         "status": det["status"],
         "checkpoint_file": det["checkpoint_file"],
         "checkpoint_sha256": det["checkpoint_sha256"],
-        "authoritative_config_sha256": cfg["_config_sha256"]
+        "authoritative_config_sha256": frozen_raw_hash,
+        "authoritative_config_semantic_sha256": cfg["_config_semantic_sha256"]
     }
-    frozen_path = ROOT / "frozen_config.json"
     with open(frozen_path, "w", encoding="utf-8") as f:
         json.dump(frozen_dict, f, indent=2)
 
@@ -109,9 +138,9 @@ def sync_views(cfg: dict = None) -> None:
         "persistence": det["persistence"],
         "test_file": data["test_labeled"],
         "notes": f"Adopted Configuration (Ridge alpha={det['ridge_alpha']}, Top-{det['n_top']}, Persistence {det['persistence']['k']}-of-{det['persistence']['n']}, q={det['threshold_quantile']}). Settings fixed in config/trustrisk.yaml before test evaluation.",
-        "authoritative_config_sha256": cfg["_config_sha256"]
+        "authoritative_config_sha256": v3_raw_hash,
+        "authoritative_config_semantic_sha256": cfg["_config_semantic_sha256"]
     }
-    v3_path = ROOT / "experiments" / "v3_residual" / "config_v3.json"
     v3_path.parent.mkdir(parents=True, exist_ok=True)
     with open(v3_path, "w", encoding="utf-8") as f:
         json.dump(v3_dict, f, indent=2)
@@ -181,6 +210,7 @@ def generate_run_manifest(output_path: Path = None) -> dict:
         },
         "frozen_trust_config_sha256": frozen_config_hash,
         "config_sha256": cfg["_config_sha256"],
+        "config_semantic_sha256": cfg["_config_semantic_sha256"],
         "config_path": "config/trustrisk.yaml",
         "seeds": cfg["seeds"],
         "data_hashes": data_hashes,
@@ -198,4 +228,5 @@ def generate_run_manifest(output_path: Path = None) -> dict:
 def attach_config_hash(report_dict: dict) -> dict:
     """Injects authoritative config_sha256 into a results dictionary before serialization."""
     report_dict["config_sha256"] = get_config_hash()
+    report_dict["config_semantic_sha256"] = get_config_semantic_hash()
     return report_dict

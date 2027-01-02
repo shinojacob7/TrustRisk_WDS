@@ -376,8 +376,8 @@ class HydraulicRiskEngine:
         2. MDCI vs. ISS.
         3. Base Risk vs. Affected Nodes (raw association).
         4. Base Risk vs. ISS (composite alignment).
-        5. Residual association between Base Risk and Affected Nodes
-           after linear adjustment of Base Risk for ISS.
+        5. Partial Spearman correlation between Base Risk and
+           Affected Nodes, controlling for ISS.
 
         Note: The raw Base Risk vs. Affected Nodes correlation is not
         independent validation because ISS contributes to Base Risk and
@@ -418,21 +418,41 @@ class HydraulicRiskEngine:
             valid["Base_Risk"], valid["ISS"]
         )
 
-        # Linear adjustment: regress Base Risk on ISS, then correlate
-        # the residuals with Affected Nodes using Spearman correlation.
-        slope, intercept = np.polyfit(
-            valid["ISS"].to_numpy(),
-            valid["Base_Risk"].to_numpy(),
-            1
-        )
-        risk_residuals = (
-            valid["Base_Risk"].to_numpy()
-            - (slope * valid["ISS"].to_numpy() + intercept)
+        # Partial Spearman correlation between Base Risk and Affected
+        # Nodes, controlling for ISS using rank-based residualisation.
+        risk_rank = stats.rankdata(valid["Base_Risk"].to_numpy())
+        affected_rank = stats.rankdata(valid["Affected_Nodes"].to_numpy())
+        iss_rank = stats.rankdata(valid["ISS"].to_numpy())
+
+        design = np.column_stack([
+            np.ones(len(iss_rank)),
+            iss_rank
+        ])
+
+        risk_residuals = risk_rank - design @ np.linalg.lstsq(
+            design, risk_rank, rcond=None
+        )[0]
+
+        affected_residuals = affected_rank - design @ np.linalg.lstsq(
+            design, affected_rank, rcond=None
+        )[0]
+
+        rho_partial = float(
+            stats.pearsonr(risk_residuals, affected_residuals).statistic
         )
 
-        rho_residual, p_residual = stats.spearmanr(
-            risk_residuals,
-            valid["Affected_Nodes"]
+        degrees_of_freedom = len(valid) - 3
+        if degrees_of_freedom <= 0:
+            raise ValueError(
+                "Insufficient observations for partial Spearman correlation"
+            )
+
+        t_statistic = rho_partial * np.sqrt(
+            degrees_of_freedom / (1 - rho_partial**2)
+        )
+
+        p_partial = float(
+            2 * stats.t.sf(abs(t_statistic), degrees_of_freedom)
         )
 
         return {
@@ -441,9 +461,9 @@ class HydraulicRiskEngine:
             "mdci": (float(rho_mdci), float(p_mdci)),
             "risk_spatial": (float(rho_risk_nodes), float(p_risk_nodes)),
             "risk": (float(rho_risk_iss), float(p_risk_iss)),
-            "risk_spatial_residual": (
-                float(rho_residual),
-                float(p_residual)
+            "risk_spatial_partial": (
+                rho_partial,
+                p_partial
             )
         }
 
@@ -492,7 +512,7 @@ def main():
     rho_mdci, p_mdci = corr_dict["mdci"]
     rho_spatial, p_spatial = corr_dict["risk_spatial"]
     rho_risk, p_risk = corr_dict["risk"]
-    rho_residual, p_residual = corr_dict["risk_spatial_residual"]
+    rho_partial, p_partial = corr_dict["risk_spatial_partial"]
 
     print(f"Converged assets used for validation: {corr_dict['n_valid']}")
     print(
@@ -512,8 +532,8 @@ def main():
         f"rho={rho_risk:.4f} (p={p_risk:.4e})"
     )
     print(
-        f"Residual association after linear adjustment for ISS: "
-        f"rho={rho_residual:.4f} (p={p_residual:.4e})"
+        f"Partial Spearman: Base Risk vs. Affected Nodes controlling for ISS: "
+        f"rho={rho_partial:.4f} (p={p_partial:.4e})"
     )
     print(
         "Note: The raw Base Risk vs. Affected Nodes association is "
@@ -582,9 +602,9 @@ Measured exact physical consequences: **Pressure Deficit** (m$\\cdot$h) and **Af
   - Spearman rho = {rho_risk:+.4f} (p = {p_risk:.2e}).
   - This represents alignment between Base Risk and ISS, which is a component of the composite risk formulation, rather than independent validation.
 
-- **Residual Association After Linear Adjustment for ISS**:
-  - Spearman rho = {rho_residual:+.4f} (p = {p_residual:.4f}).
-  - This measures the Spearman association between Base Risk residuals after linear regression on ISS and Affected Nodes. No statistically significant residual association was observed. This is a residual-based analysis, not a formal partial Spearman correlation.
+- **Partial Spearman Correlation: Base Risk vs. Affected Nodes Controlling for ISS**:
+  - Partial Spearman rho = {rho_partial:+.4f} (p = {p_partial:.4f}, n = {corr_dict['n_valid']}).
+  - This rank-based partial correlation controls for ISS by residualising the ranked Base Risk and Affected Nodes variables against ranked ISS. The association was not statistically significant at the 5% level; therefore, independent predictive validity of Base Risk is not established by this analysis.
 
 - **Interpretation**:
   - The observed raw Base Risk–Affected Nodes association should not be interpreted as independent predictive validation.

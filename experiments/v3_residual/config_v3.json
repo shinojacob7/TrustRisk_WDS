@@ -24,5 +24,6 @@
   },
   "test_file": "data/raw/BATADAL_test_dataset_labeled.csv",
   "notes": "Adopted Configuration (Ridge alpha=10.0, Top-3, Persistence 3-of-6, q=99.0). Settings fixed in config/trustrisk.yaml before test evaluation.",
-  "authoritative_config_sha256": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28"
+  "authoritative_config_sha256": "a4a1b4e215dd479ef78153cfdcda188b7985eb565dd8732ebe0709b533c1ce28",
+  "authoritative_config_semantic_sha256": "c6ca90efc66a3bdad9a717f5016f366530c3bca975febfd1eb750950a0f76bd4"
 }

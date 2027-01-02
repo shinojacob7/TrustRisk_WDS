@@ -334,8 +334,8 @@ def main():
 
     md_text = """# Task 3.5: Trust Signal Contribution Ablation Study
 
-**Dataset:** BATADAL Dataset 04  
-**Evaluation:** Five-fold leave-one-attack-event-out validation  
+**Dataset:** BATADAL Dataset 04\
+**Evaluation:** Five-fold leave-one-attack-event-out validation\
 **Official test dataset:** Not used
 
 ## Ablation Results

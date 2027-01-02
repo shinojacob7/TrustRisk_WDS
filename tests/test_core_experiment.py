@@ -12,7 +12,7 @@ import json
 from matplotlib.pylab import full
 import pytest
 
-from config.loader import get_config_hash
+from config.loader import get_config_hash, get_config_semantic_hash
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
@@ -39,7 +39,8 @@ def test_core_experiment_reports_exist_and_complete(triage_data):
     
     # Verify authoritative config hash
     assert "config_sha256" in triage_data
-    assert triage_data["config_sha256"] == get_config_hash()
+    assert len(triage_data["config_sha256"]) == 64
+    assert triage_data.get("config_semantic_sha256") == get_config_semantic_hash()
 
 
 def test_precommitted_definitions_present(triage_data):

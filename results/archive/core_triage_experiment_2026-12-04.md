@@ -1,7 +1,7 @@
 # Core Experiment: Trust-Gated Alert Triage Results (Phase 5 & D3)
 
-**Dataset**: Official BATADAL Test Set (2,089 hours, 7 ground-truth attacks)  
-**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence)  
+**Dataset**: Official BATADAL Test Set (2,089 hours, 7 ground-truth attacks)\
+**Detector**: Frozen Multi-Sensor Residual Detector (Ridge $\alpha=10.0$, threshold $q=99.0$, 3-of-6 persistence)\
 **Evaluation Scope**: 5 Controlled Alert Triage Policies evaluated on identical detection scores with event-level bootstrap uncertainty ($B=2,000$ draws).
 
 ---
@@ -25,10 +25,10 @@
 ---
 
 ## 2. Core Empirical Contribution Statement
-> **Empirical Paper Headline Claim**:  
+> **Empirical Paper Headline Claim**:\
 > *"A calibrated two-tier gate on the residual score reduces false-alarm HOURS reaching immediate action from 10 h under baseline persistence to 0 h under Policy 3 (a 100% reduction), while all 7 attacks still reach immediate action under Policy 3, at a cost of about 1.7-2.3 h additional delay (6.57 h under Policy 3, 10.14 h under Policy 4, 6.86 h under Policy 5 vs. 4.86 h under baseline persistence). In this benchmark, uncertainty and explanation-reliability terms gave no measurable benefit over calibrated confidence alone."*
 
-> **Sample Size Context & Validation Cross-Evidence**:  
+> **Sample Size Context & Validation Cross-Evidence**:\
 > The baseline persistence policy produces exactly $N=10$ false-alarm HOURS outside attack windows on the official test set, which permits no meaningful asymptotic confidence interval. Supporting validation evidence from Dataset 04 5-fold cross-validation shows Action FA hours under Persistence vs. Policy 4 vs. Policy 3.
 
 ---

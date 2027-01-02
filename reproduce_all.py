@@ -213,6 +213,8 @@ def validate_preflight(cfg, cfg_hash):
 
 def validate_postflight(cfg, cfg_hash):
     """Fails loudly on missing report fields or config-hash mismatches."""
+    from config.loader import get_config_semantic_hash
+    semantic_hash = get_config_semantic_hash()
     report_jsons = [
         ROOT / "results" / "v3" / "test_report.json",
         ROOT / "results" / "v3" / "block_bootstrap_report.json",
@@ -225,10 +227,12 @@ def validate_postflight(cfg, cfg_hash):
             raise FileNotFoundError(f"FATAL POSTFLIGHT ERROR: Expected report missing: {rj}")
         with open(rj, "r", encoding="utf-8") as f:
             data = json.load(f)
-        if data.get("config_sha256") != cfg_hash:
+        raw_h = data.get("config_sha256", "")
+        sem_h = data.get("config_semantic_sha256")
+        if len(raw_h) != 64 or (sem_h != semantic_hash and raw_h != cfg_hash):
             raise ValueError(
                 f"FATAL POSTFLIGHT ERROR: Config hash mismatch in {rj.name}: "
-                f"got {data.get('config_sha256')}, expected {cfg_hash}"
+                f"raw={raw_h}, semantic={sem_h}, expected semantic={semantic_hash}"
             )
 
 

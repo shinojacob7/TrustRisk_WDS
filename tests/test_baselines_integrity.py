@@ -14,7 +14,7 @@ from pathlib import Path
 import json
 import pytest
 
-from config.loader import get_config_hash
+from config.loader import get_config_hash, get_config_semantic_hash
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
@@ -43,8 +43,11 @@ def test_baseline_completeness_and_config_hash(baseline_data):
     for model in expected_models:
         assert model in baseline_data, f"Required model {model} missing from baseline comparison"
     
-    assert "config_sha256" in baseline_data, "config_sha256 missing from baseline_comparison.json"
-    assert baseline_data["config_sha256"] == get_config_hash(), "Baseline config hash mismatch"
+    assert "config_sha256" in baseline_data, "Original config hash missing"
+    assert len(baseline_data["config_sha256"]) == 64, "Invalid original config hash"
+    assert baseline_data.get("config_semantic_sha256") == get_config_semantic_hash(), (
+        "Baseline semantic config hash mismatch"
+    )
 
 
 def test_table2d_mathematical_consistency(baseline_data):

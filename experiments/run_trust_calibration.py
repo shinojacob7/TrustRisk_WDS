@@ -371,9 +371,10 @@ Validation split identity: `BATADAL_dataset04_margin_free_pool_plus_attacks_n={l
     print(f"Saved calibration report to {cal_rep_path}")
 
     # Also save structured JSON calibration metrics
-    from config.loader import get_config_hash
+    from config.loader import get_config_hash, get_config_semantic_hash
     cal_json = {
         "config_sha256": get_config_hash(),
+        "config_semantic_sha256": get_config_semantic_hash(),
         "validation": {
             "ece_before": float(ece_val_before),
             "ece_after": float(ece_val_after),

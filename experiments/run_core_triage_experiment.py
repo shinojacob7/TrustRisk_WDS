@@ -518,7 +518,7 @@ def main(argv=None):
         "triage_test",
         config_paths=["trust_frozen_config.json", "config/trustrisk.yaml"],
         seeds={"bootstrap_seed": 42},
-        command="python experiments/run_core_triage_experiment.py --confirm-test-use --force"
+        command="python " + " ".join(sys.argv)
     )
     print(">> Saved script-generated tables (CSV/LaTeX) and manifest.")
 

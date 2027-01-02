@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from experiments.results_writer import write_table, write_manifest
 
-from config.loader import get_config_hash
+from config.loader import get_config_hash, get_config_semantic_hash
 from models.trust.unified_trust_engine import (
     PredictionConfidenceCalibrator,
     EpistemicUncertaintyQuantifier,
@@ -318,6 +318,7 @@ def evaluate_triage_on_wntr_benchmark():
 
     report_data = {
         "config_sha256": get_config_hash(),
+        "config_semantic_sha256": get_config_semantic_hash(),
         "benchmark_name": "WNTR C-Town Synthetic Demand-Surge Stress Test",
         "experiment_type": "Synthetic stress test",
         "dataset": "WNTR-simulated C-Town network",

@@ -92,8 +92,9 @@ def main():
     }
     
     try:
-        from config.loader import get_config_hash
+        from config.loader import get_config_hash, get_config_semantic_hash
         report["config_sha256"] = get_config_hash()
+        report["config_semantic_sha256"] = get_config_semantic_hash()
     except Exception:
         pass
 

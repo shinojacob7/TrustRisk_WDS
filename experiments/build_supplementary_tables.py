@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, rankdata, pearsonr, t as student_t
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -113,7 +113,8 @@ def build_tables():
     cv_rows = []
     for item in cv["policy3_results"]:
         require_keys(item, [
-            "pcs_cutoff", "attacks_in_action", "attacks_lost",
+            "pcs_cutoff", "attacks_in_action",
+            "attacks_in_review_only", "attacks_lost",
             "action_fa_hours", "action_fa_events", "mean_delay_hours"
         ], "triage_cv_report.json / policy3_results")
         cv_rows.append({
@@ -123,6 +124,9 @@ def build_tables():
             "UQS weight": "—",
             "ERS weight": "—",
             "Action cutoff": "—",
+            "Attacks preserved": (
+                item["attacks_in_action"] + item["attacks_in_review_only"]
+            ),
             "Attacks in Action": f"{item['attacks_in_action']}/5",
             "Attacks lost": item["attacks_lost"],
             "Action FA hours": item["action_fa_hours"],
@@ -136,6 +140,9 @@ def build_tables():
         "UQS weight": chosen["w_uqs"],
         "ERS weight": chosen["w_ers"],
         "Action cutoff": chosen["action_cutoff"],
+        "Attacks preserved": (
+            metrics["attacks_in_action"] + metrics["attacks_in_review_only"]
+        ),
         "Attacks in Action": f"{metrics['attacks_in_action']}/5",
         "Attacks lost": metrics.get("attacks_lost", 0),
         "Action FA hours": metrics["action_fa_hours"],
@@ -214,6 +221,40 @@ def build_tables():
     def correlation(x, y):
         result = spearmanr(x, y)
         return float(result.statistic), float(result.pvalue)
+    def partial_spearman(x, y, control):
+        """Partial Spearman correlation controlling for one variable."""
+        x_rank = rankdata(x)
+        y_rank = rankdata(y)
+        control_rank = rankdata(control)
+
+        design = np.column_stack([
+            np.ones(len(control_rank)),
+            control_rank
+        ])
+
+        x_residual = x_rank - design @ np.linalg.lstsq(
+            design, x_rank, rcond=None
+        )[0]
+
+        y_residual = y_rank - design @ np.linalg.lstsq(
+            design, y_rank, rcond=None
+        )[0]
+
+        rho = float(pearsonr(x_residual, y_residual).statistic)
+
+        degrees_of_freedom = len(x) - 3
+        if degrees_of_freedom <= 0:
+            raise ValueError("Insufficient observations for partial correlation")
+
+        t_statistic = rho * np.sqrt(
+            degrees_of_freedom / (1 - rho**2)
+        )
+
+        p_value = float(
+            2 * student_t.sf(abs(t_statistic), degrees_of_freedom)
+        )
+
+        return rho, p_value
 
     rho, p = correlation(valid["ISS"], valid["Affected_Nodes"])
     risk_rows = [{
@@ -229,13 +270,18 @@ def build_tables():
         "Interpretation": "Not independent: ISS contributes to Base Risk",
     })
 
-    slope, intercept = np.polyfit(valid["ISS"], valid["Base_Risk"], 1)
-    residuals = valid["Base_Risk"] - (slope * valid["ISS"] + intercept)
-    rho, p = correlation(residuals, valid["Affected_Nodes"])
+    rho, p = partial_spearman(
+        valid["Base_Risk"],
+        valid["Affected_Nodes"],
+        valid["ISS"]
+    )
+
     risk_rows.append({
-        "Association": "Base Risk residual vs Affected Nodes",
-        "n": len(valid), "Spearman rho": rho, "p-value": p,
-        "Interpretation": "Residual association after linear adjustment for ISS; not partial Spearman",
+        "Association": "Base Risk partial Spearman vs Affected Nodes (controlling for ISS)",
+        "n": len(valid),
+        "Spearman rho": rho,
+        "p-value": p,
+        "Interpretation": "Partial Spearman association controlling for ISS",
     })
 
     for column, label in [
