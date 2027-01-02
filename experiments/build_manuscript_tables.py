@@ -451,13 +451,13 @@ def build_table_6_wntr_benchmark(wntr_rep: dict) -> Tuple[str, str]:
     total_attacks = wntr_rep["attack_events"]
 
     baseline = next(
-        (p["action_fa_events"] for p in policies
+        (p["action_fa_hours"] for p in policies
          if p["policy"].startswith("Policy 2")),
         None
     )
 
     md_lines = [
-        "| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Hours | Action FA Events | Review FA Events | % Reduction vs. Persistence | Mean Alert Delay (h) |",
+        "| Triage Policy | Attacks Preserved (Action + Review) | Attacks in Action Tier | Action FA Hours | Action FA Events | Review FA Events | % Reduction vs. Persistence (Hours) | Mean Alert Delay (h) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     ]
 
@@ -470,7 +470,7 @@ def build_table_6_wntr_benchmark(wntr_rep: dict) -> Tuple[str, str]:
 
         if baseline is not None and baseline > 0:
             reduction = (
-                (baseline - r["action_fa_events"]) / baseline
+                (baseline - r["action_fa_hours"]) / baseline
             ) * 100
             reduction_text = f"{reduction:+.1f}%"
         else:
@@ -504,7 +504,7 @@ def build_table_6_wntr_benchmark(wntr_rep: dict) -> Tuple[str, str]:
         r"\label{tab:wntr_benchmark}" + "\n"
         r"\begin{tabular}{lccccccc}" + "\n"
         r"\toprule" + "\n"
-        r"Triage Policy & Preserved & Action Tier & FA Hours & FA Events & Review FA & \% Reduction & Delay (h) \\" + "\n"
+        r"Triage Policy & Preserved & Action Tier & FA Hours & FA Events & Review FA & \% Reduction (Hours) & Delay (h) \\" + "\n"
         r"\midrule" + "\n" +
         "\n".join(tex_rows) + "\n" +
         r"\bottomrule" + "\n"

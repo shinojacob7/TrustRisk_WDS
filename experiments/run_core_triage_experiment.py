@@ -4,7 +4,7 @@ Evaluates 5 controlled alert triage policies on the frozen detector outputs:
 1. Policy 1: Raw Detector Threshold
 2. Policy 2: Temporal Persistence Smoothing (k-of-n, 3-of-6)
 3. Policy 3: Confidence-Only Gating (PCS)
-4. Policy 4: Full ATI Gate (TS: Action >= 0.80, Review 0.50-0.80, Monitor < 0.50)
+4. Policy 4: Full ATI Gate (TS: Action >= 0.70, Review 0.50-0.70, Monitor < 0.50)
 5. Policy 5: Trust + Physical Risk Integrated Gate (TDCRI / R_phys from config)
 
 Measures:
@@ -204,16 +204,20 @@ def main(argv=None):
         cfg = {}
         cfg_hash = "UNKNOWN"
 
-    # Load frozen validation configuration (Task 3.1)
+    # Load frozen validation configuration (Task 3.1); no silent October fallback.
     frozen_path = ROOT / "trust_frozen_config.json"
-    frozen_cfg = {}
-    if frozen_path.exists():
-        with open(frozen_path, "r", encoding="utf-8") as f:
-            frozen_cfg = json.load(f)
+    if not frozen_path.exists():
+        raise FileNotFoundError(f"Frozen trust configuration not found: {frozen_path}")
+    with open(frozen_path, "r", encoding="utf-8") as f:
+        frozen_cfg = json.load(f)
 
-    w_pcs_val = float(frozen_cfg.get("trust_weights_3term", {}).get("w_pcs", 0.30))
-    w_uqs_val = float(frozen_cfg.get("trust_weights_3term", {}).get("w_uqs", 0.40))
-    w_ers_val = float(frozen_cfg.get("trust_weights_3term", {}).get("w_ers", 0.30))
+    try:
+        tw = frozen_cfg["trust_weights_3term"]
+        w_pcs_val = float(tw["w_pcs"])
+        w_uqs_val = float(tw["w_uqs"])
+        w_ers_val = float(tw["w_ers"])
+    except KeyError as exc:
+        raise ValueError(f"Missing required trust weight in trust_frozen_config.json: {exc}") from exc
 
     triage_cfg = cfg.get("triage", {})
     # Task 4.4: Policy 5 routing thresholds are carried over from October validation
@@ -223,11 +227,13 @@ def main(argv=None):
     std_action_r_phys = float(p5_cfg.get("standard_action_r_phys", 0.35))
     fast_path_ts = float(p5_cfg.get("fast_path_ts", 0.75))
     fast_path_r_phys = float(p5_cfg.get("fast_path_r_phys", 0.55))
-    review_ts = float(frozen_cfg.get("ati_bands", {}).get("review_threshold", p5_cfg.get("review_ts", 0.50)))
-
-    # Task 3.1: Policy 4 Action Cutoff & Policy 3 PCS Cutoff from validation
-    p4_action_cutoff = float(frozen_cfg.get("ati_bands", {}).get("action_threshold", 0.85))
-    policy3_pcs_cutoff = float(frozen_cfg.get("policy_cutoffs", {}).get("policy3_pcs_cutoff", 0.85))
+    try:
+        ati_cfg_frozen = frozen_cfg["ati_bands"]
+        review_ts = float(ati_cfg_frozen["review_threshold"])
+        p4_action_cutoff = float(ati_cfg_frozen["action_threshold"])
+        policy3_pcs_cutoff = float(frozen_cfg["policy_cutoffs"]["policy3_pcs_cutoff"])
+    except KeyError as exc:
+        raise ValueError(f"Missing required key in trust_frozen_config.json: {exc}") from exc
 
     df = pd.read_csv(PIPE_PATH)
     y = df["y_true"].values

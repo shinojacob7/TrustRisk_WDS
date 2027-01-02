@@ -103,17 +103,15 @@ The 14-day WNTR simulation of C-Town (`CTOWN.INP`) contains 336 hours: 240 hours
 
 The report records:
 
-- Raw detector threshold: 4/4 scenarios preserved; 34 Action FA hours (12 events).
-- Persistence: 4/4 scenarios preserved; 37 Action FA hours (4 events).
-- Confidence-only gating: 4/4 scenarios preserved (3 in Action); 16 Action FA hours (3 events); 1.5-hour mean delay.
-- Full trust gating: 4/4 scenarios preserved (3 in Action); 4 Action FA hours (4 events); 1.5-hour mean delay.
-- Trust plus risk gating: 4/4 scenarios preserved (4 in Action); 21 Action FA hours (3 events); 1.5-hour mean delay.
+- Policy 1 (raw detector threshold): 4/4 scenarios preserved (4 Action); 34 Action FA hours (12 events).
+- Policy 2 (temporal persistence): 4/4 scenarios preserved (4 Action); 37 Action FA hours (4 events).
+- Policy 3 (confidence-only gating): 4/4 scenarios preserved (3 Action, 1 Review); 14 Action FA hours (3 events); 1.67 h mean delay.
+- Policy 4 (trust-gated triage, frozen trust policy): 2/4 scenarios preserved (0 Action, 2 Review; 2 lost); 0 Action FA hours (0 events); Action delay N/A.
+- Policy 5 was not evaluated because a validated C-Town physical-risk mapping was unavailable.
 
-Policies 3 and 5 reduce Action false-alarm events from 4 to 3 (25% event reduction) and Action FA hours from 37 to 16 and 21 respectively, while Policy 4 reduces Action FA hours from 37 to 4 despite keeping 4 split events.
+Policy 3 reduces Action FA hours from 37 under persistence to 14; Policy 4 achieves 0 Action FA hours but loses 2 of 4 scenarios. This is a synthetic stress test of transfer to differently simulated telemetry. It is not independent real-world validation.
 
-This is a synthetic stress test of transfer to differently simulated telemetry. It is not independent real-world validation.
-
-**Evidence:** `results/wntr_benchmark_report.md`; `results/tables/wntr_stress.md`; `results/manifests/wntr_stress.json`.
+**Evidence:** `results/wntr_benchmark_report.md`; `results/tables/table6_wntr_benchmark.md`; `results/manifests/wntr_stress.json`.
 
 ## 6. Interpretation and Limitations
 
