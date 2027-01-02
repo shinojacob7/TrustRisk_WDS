@@ -345,7 +345,13 @@ def evaluate_triage_on_wntr_benchmark():
         )
 
     table_md = "\n".join(md_lines) + "\n"
-    (TABLES_DIR / "table6_wntr_benchmark.md").write_text(table_md, encoding="utf-8")
+
+    total_scenarios = report_data["attack_events"]
+    scenario_summary = "; ".join(
+        f"{r['policy']}: {r['attacks_reaching_action'] + r['attacks_review_only']}/{total_scenarios} preserved "
+        f"({r['attacks_reaching_action']} Action, {r['attacks_review_only']} Review, {r['attacks_lost']} lost)"
+        for r in results
+    )
 
     md_summary = f"""# Synthetic WNTR C-Town Stress-Test Evaluation (Four Demand-Surge Scenarios)
 
@@ -361,7 +367,7 @@ def evaluate_triage_on_wntr_benchmark():
 
 ## 2. Core Validation Takeaways
 1. **Consistency of False-Alarm Routing**: Across 240 hours of normal operational background, the trust-gating policies route ambiguous alerts into the Review Queue, cutting Action-tier false alarms substantially.
-2. **Scenario Preservation**: All 4 synthetic demand-surge scenarios are preserved across Action and Review tiers under all evaluated policies.
+2. **Scenario Preservation**: {scenario_summary}.
 3. **Scope**: Policy 5 was not evaluated because a validated C-Town physical-risk mapping was unavailable.
 """
     (RESULTS_DIR / "wntr_benchmark_report.md").write_text(md_summary, encoding="utf-8")

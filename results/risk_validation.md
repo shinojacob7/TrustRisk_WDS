@@ -1,12 +1,10 @@
 # Physics-Grounded Hydraulic Risk Layer & TPPI Report
 
 ## 1. WNTR Hydraulic Simulation on CTOWN.INP
-
 Simulated component outages across 11 pumps, 4 valves, 7 tanks, and monitored junction manifolds.
+Measured exact physical consequences: **Pressure Deficit** (m$\cdot$h) and **Affected Consumers** across the network.
 
-Measured physical consequences: **Pressure Deficit** (m$\cdot$h) and **Affected Consumers** across the network.
-
-### Top-10 Critical Cyber-Physical Assets (Base Risk Ranking)
+### Top-10 Critical Cyber-Physical Assets (Validated Base Risk)
 
 | Rank | Asset ID | Component Type | Structural Criticality | Hydraulic Impact (ISS) | Cascading Reach (CRI) | Susceptibility (ASS) | Base Risk (TDCRI Base) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -22,35 +20,26 @@ Measured physical consequences: **Pressure Deficit** (m$\cdot$h) and **Affected 
 | 10 | **PU8** | Pump | 0.9616 | 0.0500 | 0.0000 | 0.87 | **0.5051** |
 
 ---
-
 ## 2. Risk Ranking Associations and Sensitivity Analysis
 
 - **Validation Sample**:
   - Number of converged assets with complete validation observations: **34**.
 
 - **Structural Criticality vs. Hydraulic Impact (ISS)**:
-
-  $$\rho = +0.0932 \quad (p = 0.6001)$$
-
-  No statistically significant monotonic association was observed.
+  - Spearman rho = +0.0932 (p = 0.6001).
+  - No statistically significant monotonic association was observed between Structural Criticality and hydraulic impact in the evaluated sample.
 
 - **Multi-Dimensional Criticality (MDCI) vs. Hydraulic Impact (ISS)**:
-
-  $$\rho = +0.1300 \quad (p = 0.4638)$$
-
-  No statistically significant monotonic association was observed. This does not establish independent predictive validity for MDCI.
+  - Spearman rho = +0.1300 (p = 0.4638).
+  - No statistically significant monotonic association was observed. This result does not establish independent predictive validity for MDCI.
 
 - **Raw Base Risk vs. Affected Nodes Association**:
-
-  $$\rho = +0.5805 \quad (p = 3.20 \times 10^{-4})$$
-
-  This is a statistically significant raw association, but not independent validation: ISS contributes to Base Risk, and both measures arise from the same hydraulic outage simulations.
+  - Spearman rho = +0.5805 (p = 3.20e-04).
+  - A statistically significant raw association was observed between Base Risk and the number of affected nodes. However, this is not independent validation because ISS contributes to Base Risk and both hydraulic measures originate from the same outage simulation.
 
 - **Composite Risk Alignment with Hydraulic Impact (ISS)**:
-
-  $$\rho = +0.6109 \quad (p = 1.24 \times 10^{-4})$$
-
-  This measures alignment between Base Risk and ISS, which is a component of the composite risk formulation, rather than independent validation.
+  - Spearman rho = +0.6109 (p = 1.24e-04).
+  - This represents alignment between Base Risk and ISS, which is a component of the composite risk formulation, rather than independent validation.
 
 - **Partial Spearman Correlation: Base Risk vs. Affected Nodes Controlling for ISS**:
 
@@ -68,25 +57,17 @@ Measured physical consequences: **Pressure Deficit** (m$\cdot$h) and **Affected 
     - **T4**: 100.0%
 
 - **Interpretation**:
-  - The results show that structural criticality and MDCI do not have statistically significant monotonic associations with ISS in this simulation.
-  - The raw Base Risk associations with Affected Nodes and ISS are not independent validation because the measures share simulation-derived information.
-  - The residual analysis does not establish an independent association after linear adjustment for ISS.
-  - Independent validation using another hydraulic scenario, dataset, or external customer-impact observations remains necessary.
-
----
-
+  - The observed raw Base Risk–Affected Nodes association should not be interpreted as independent predictive validation.
+  - Further validation using an independent hydraulic scenario, dataset, or external customer-impact observations is needed.
 ## 3. Threat-Prioritized Protection Investment (TPPI 0/1 Knapsack)
 
 ### A. Tied Groups & Deterministic Tie-Breaking
-
 When components exhibit identical priority densities (e.g. monitored sensor junctions with identical \$40k unit cost and nominal base demand), ties are resolved deterministically by:
-
 1. Priority Density (Protection Value / Cost)
 2. Absolute Protection Value
 3. Asset ID (lexicographical order)
 
 **Identified Tied Groups**:
-
 - **Junction Group** (6 assets: J422, J289, J302, J307, J317, J306): Unit Cost = \$40k, Mean Priority Density = 0.004946
 - **Tank Group** (2 assets: T4, T1): Unit Cost = \$100k, Mean Priority Density = 0.004730
 - **Junction Group** (3 assets: J14, J415, J256): Unit Cost = \$40k, Mean Priority Density = 0.004565

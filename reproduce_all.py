@@ -11,6 +11,10 @@ Reproduces all empirical tables and findings in the manuscript in a single execu
 Usage:
     python reproduce_all.py
 """
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 import sys
 import json
 import subprocess

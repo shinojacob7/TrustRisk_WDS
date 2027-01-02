@@ -103,15 +103,15 @@ The 14-day WNTR simulation of C-Town (`CTOWN.INP`) contains 336 hours: 240 hours
 
 The report records:
 
-- Raw detector threshold (Policy 1): 4 Action / 0 Review / 0 Lost; 34 Action FA hours (12 events); 0.00h mean delay.
-- Persistence (Policy 2): 4 Action / 0 Review / 0 Lost; 37 Action FA hours (4 events); 1.50h mean delay.
-- Confidence-only gating (Policy 3, PCS >= 0.90): 3 Action / 1 Review / 0 Lost; 14 Action FA hours (3 events); 1.67h mean delay.
-- Full trust gating (Policy 4, Frozen ATI): 0 Action / 2 Review / 2 Lost; 0 Action FA hours (0 events).
-- Policy 5 was omitted because a validated C-Town physical-risk mapping is unavailable.
+- Policy 1 (raw detector threshold): 4/4 scenarios preserved (4 Action); 34 Action FA hours (12 events).
+- Policy 2 (temporal persistence): 4/4 scenarios preserved (4 Action); 37 Action FA hours (4 events).
+- Policy 3 (confidence-only gating): 4/4 scenarios preserved (3 Action, 1 Review); 14 Action FA hours (3 events); 1.67 h mean delay.
+- Policy 4 (trust-gated triage, frozen trust policy): 2/4 scenarios preserved (0 Action, 2 Review; 2 lost); 0 Action FA hours (0 events); Action delay N/A.
+- Policy 5 was not evaluated because a validated C-Town physical-risk mapping was unavailable.
 
-Policy 3 preserves all 4/4 scenarios while cutting Action FA hours from 37 to 14; Policy 4 reaches 0 Action FA hours but suppresses 2 of 4 out-of-distribution WNTR scenarios below the review threshold due to UQS saturation. This is a synthetic stress test of transfer to differently simulated telemetry and is not independent real-world validation.
+Policy 3 reduces Action FA hours from 37 under persistence to 14; Policy 4 achieves 0 Action FA hours but loses 2 of 4 scenarios. This is a synthetic stress test of transfer to differently simulated telemetry. It is not independent real-world validation.
 
-**Evidence:** `results/wntr_benchmark_report.md`; `results/tables/wntr_stress.md`; `results/manifests/wntr_stress.json`.
+**Evidence:** `results/wntr_benchmark_report.md`; `results/tables/table6_wntr_benchmark.md`; `results/manifests/wntr_stress.json`.
 
 ## 6. Overall Summary & Limitations
 

@@ -18,5 +18,5 @@
 
 ## 2. Core Validation Takeaways
 1. **Consistency of False-Alarm Routing**: Across 240 hours of normal operational background, the trust-gating policies route ambiguous alerts into the Review Queue, cutting Action-tier false alarms substantially.
-2. **Scenario Preservation**: All 4 synthetic demand-surge scenarios are preserved across Action and Review tiers under all evaluated policies.
+2. **Scenario Preservation**: Policy 1: Raw Detector Threshold: 4/4 preserved (4 Action, 0 Review, 0 lost); Policy 2: Temporal Persistence Smoothing: 4/4 preserved (4 Action, 0 Review, 0 lost); Policy 3: Confidence-Only Gating (PCS >= 0.90): 4/4 preserved (3 Action, 1 Review, 0 lost); Policy 4: Trust-Gated Triage (Frozen ATI): 2/4 preserved (0 Action, 2 Review, 2 lost).
 3. **Scope**: Policy 5 was not evaluated because a validated C-Town physical-risk mapping was unavailable.

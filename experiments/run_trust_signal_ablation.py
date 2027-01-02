@@ -325,9 +325,9 @@ def main():
     print("\nTrust Signal Ablation Results:")
     print(results.to_string(index=False))
 # 4. Save results without modifying Task 3.1 outputs.
-    json_path = RESULTS_DIR / "trust_signal_ablation.json"
-    csv_path = RESULTS_DIR / "trust_signal_ablation.csv"
-    md_path = RESULTS_DIR / "trust_signal_ablation.md"
+    json_path = RESULTS_DIR / "trust_signal_ablation_legacy.json"
+    csv_path = RESULTS_DIR / "trust_signal_ablation_legacy.csv"
+    md_path = RESULTS_DIR / "trust_signal_ablation_legacy.md"
 
     results.to_json(json_path, orient="records", indent=4)
     results.to_csv(csv_path, index=False)
